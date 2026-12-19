@@ -12,7 +12,10 @@ import styles from './AboutPage.module.css';
 export function AboutPage() {
   return (
     <div className={styles.page}>
-      <section className={styles.aboutBanner} aria-label="About Unity Auto Solution">
+      <section
+        className={`${styles.aboutBanner} site-page-banner`}
+        aria-label="About Unity Auto Solution"
+      >
         <div className="container">
           <div className={styles.aboutBannerInner}>
             <p className={styles.kicker}>About us</p>

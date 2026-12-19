@@ -161,11 +161,6 @@
   margin-top: 1.15rem;
 }
 
-.bodyTrack {
-  position: relative;
-  margin-bottom: 2.25rem;
-}
-
 @media (max-width: 860px) {
   .bodyCard,
   .bodyCopy {
@@ -178,35 +173,28 @@
     padding: 2.75rem 0 2.5rem;
   }
 
-  .bodyTrack {
-    margin-bottom: 1.75rem;
-  }
-
-  .bodyTrack::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0.35rem;
-    width: 2rem;
-    pointer-events: none;
-    background: linear-gradient(90deg, transparent, #ffffff 88%);
+  .head {
+    margin-bottom: 1.35rem;
   }
 
   .bodyGrid {
-    display: flex;
-    grid-template-columns: unset;
-    margin-bottom: 0;
-    --mobile-scroll-item-width: clamp(240px, 72vw, 280px);
-    --mobile-scroll-gap: 0.75rem;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    margin-bottom: 1.35rem;
   }
 
-  .bodyCard {
-    min-height: 200px;
+  .bodyCard,
+  .bodyCopy {
+    min-height: 196px;
   }
 
   .bodyCard:hover {
     transform: none;
+  }
+
+  .brandsBlock,
+  .areas {
+    padding: 1.15rem 1rem;
   }
 
   .brands {

@@ -81,6 +81,19 @@ export function HeroBanner() {
   }, [picks.length]);
 
   useEffect(() => {
+    const href = picks[0]?.image;
+    if (!href) return;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = href;
+    document.head.appendChild(link);
+    return () => {
+      link.remove();
+    };
+  }, [picks[0]?.image]);
+
+  useEffect(() => {
     const step = 50;
     const tick = window.setInterval(() => {
       setProgress((p) => {
@@ -110,7 +123,10 @@ export function HeroBanner() {
   }
 
   return (
-    <section className={styles.hero} aria-labelledby="hero-heading">
+    <section
+      className={`${styles.hero} site-page-banner`}
+      aria-labelledby="hero-heading"
+    >
       <div className={styles.atmosphere} aria-hidden>
         <span className={styles.orbA} />
         <span className={styles.orbB} />
@@ -119,7 +135,14 @@ export function HeroBanner() {
       </div>
 
       <div className={styles.bgYard} aria-hidden>
-        <img src="/images/unity-motors-yard.png" alt="" className={styles.yardPhoto} />
+        <img
+          src="/images/unity-motors-yard.png"
+          alt=""
+          className={styles.yardPhoto}
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
+        />
         <span className={styles.yardPin}>
           <MapPin size={14} aria-hidden />
           Live from Kondhwa yard
@@ -189,8 +212,11 @@ export function HeroBanner() {
                   <img
                     key={pick.id}
                     src={pick.image}
-                    alt=""
+                    alt={i === index ? pick.title : ''}
                     className={i === index ? styles.carPhotoActive : styles.carPhoto}
+                    loading={i === index && index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    fetchPriority={i === index && index === 0 ? 'high' : undefined}
                   />
                 ))}
               </div>

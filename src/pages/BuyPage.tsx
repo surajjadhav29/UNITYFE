@@ -226,7 +226,7 @@ export function BuyPage() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.hero}>
+      <section className={`${styles.hero} site-page-banner`}>
         <div className={styles.heroMedia} aria-hidden="true">
           <img src="/images/unity-motors-yard.png" alt="" />
           <div className={styles.heroOverlay} />

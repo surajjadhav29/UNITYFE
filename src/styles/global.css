@@ -58,9 +58,34 @@ p {
   margin: 0;
 }
 
-.container {
-  width: min(100% - var(--page-gutter), var(--container));
-  margin-inline: auto;
+@layer components {
+  /* Site layout — Tailwind-driven gutters (px-4 = 16px each side on mobile) */
+  .container {
+    @apply mx-auto w-full max-w-site;
+  }
+
+  @media (max-width: 800px) {
+    .container {
+      @apply px-4;
+      padding-left: max(1rem, env(safe-area-inset-left, 0px));
+      padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    }
+
+    /* Banner bg stays edge-to-edge; inner `.container` uses px-4 like the rest of the site */
+    .site-page-banner {
+      padding-left: 0;
+      padding-right: 0;
+    }
+  }
+
+  @media (min-width: 801px) {
+    .container {
+      width: min(100% - var(--page-gutter), var(--container));
+      max-width: 100%;
+      padding-left: max(0.5625rem, env(safe-area-inset-left, 0px));
+      padding-right: max(0.5625rem, env(safe-area-inset-right, 0px));
+    }
+  }
 }
 
 .sr-only {

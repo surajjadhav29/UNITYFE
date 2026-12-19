@@ -33,13 +33,7 @@ export function HomeHowItWorks() {
             Start browsing
           </Link>
         </div>
-        <div
-          className={`${styles.stepsShell} mobile-scroll-bleed`}
-          tabIndex={0}
-          role="region"
-          aria-label="How it works — scroll horizontally on mobile"
-        >
-          <ol className={`${styles.steps} mobile-scroll-bleed__track`}>
+        <ol className={styles.steps}>
           {STEPS.map((step, index) => (
             <li key={step.title} className={styles.step}>
               <span className={styles.shape} aria-hidden />
@@ -51,8 +45,7 @@ export function HomeHowItWorks() {
               <p>{step.text}</p>
             </li>
           ))}
-          </ol>
-        </div>
+        </ol>
       </div>
     </section>
   );

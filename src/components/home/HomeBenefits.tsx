@@ -20,8 +20,8 @@ const BENEFITS = [
     text: 'RC, insurance, and ownership details explained at the yard — not buried online.',
   },
   {
-    image: '/images/home-benefits/kondhwa-hub.png',
-    objectPosition: 'center',
+    image: '/images/google/05.jpg',
+    objectPosition: 'center 42%',
     title: 'Local Kondhwa hub',
     text: 'Shreehans Nagar showroom for Pune buyers who want to visit, not guess.',
   },

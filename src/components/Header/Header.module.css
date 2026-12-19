@@ -55,6 +55,31 @@
   color: var(--color-accent);
 }
 
+.login {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.32rem 0.62rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  transition:
+    color var(--transition),
+    border-color var(--transition),
+    background var(--transition);
+}
+
+.login:hover {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  background: var(--color-accent-soft);
+}
+
 .browse {
   display: inline-flex;
   align-items: center;
@@ -154,11 +179,16 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  .login,
   .browse,
   .cta {
     justify-content: center;
     width: 100%;
     min-height: 2.75rem;
+  }
+
+  .login {
+    font-size: 0.78rem;
   }
 }
 

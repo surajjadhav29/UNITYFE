@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { RouteSeo } from '../seo/RouteSeo';
+import { PageFallback } from './PageFallback';
 import { SellCarProvider } from '../../context/SellCarContext';
 import { Footer } from '../Footer/Footer';
 import { Header } from '../Header/Header';
@@ -20,9 +23,12 @@ export function Layout() {
   return (
     <SellCarProvider openSellModal={openSellModal}>
       <div className={styles.shell}>
+        <RouteSeo />
         <Header />
         <main className={styles.main}>
-          <Outlet />
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
         </main>
         <Footer />
         <WhatsAppButton />

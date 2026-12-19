@@ -118,6 +118,13 @@
 
 }
 
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+}
+
 @media (max-width: 639px) {
   .section {
     padding: 2.75rem 0 2.35rem;
@@ -127,32 +134,21 @@
     margin-bottom: 1.65rem;
   }
 
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
   .body {
-    padding: 0.85rem 0.9rem 1rem;
+    padding: 1rem 1.1rem 1.15rem;
   }
 
   .body h3 {
-    font-size: 0.95rem;
+    font-size: 1.02rem;
   }
 
   .body p {
-    font-size: 0.8rem;
-    line-height: 1.45;
+    font-size: 0.875rem;
+    line-height: 1.5;
   }
 
   .item:hover {
     transform: none;
-  }
-}
-
-@media (max-width: 360px) {
-  .grid {
-    grid-template-columns: 1fr;
   }
 }
 

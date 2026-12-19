@@ -33,27 +33,20 @@ export function HomeExplore() {
           <h2 id="explore-heading">Find cars by style &amp; brand</h2>
         </div>
 
-        <div
-          className={`${styles.bodyTrack} mobile-scroll-bleed`}
-          tabIndex={0}
-          role="region"
-          aria-label="Browse by body style"
-        >
-          <div className={`${styles.bodyGrid} mobile-scroll-bleed__track`}>
-            {BODY.map((item) => (
-              <Link
-                key={item.type}
-                to={`/cars?q=${encodeURIComponent(item.type)}`}
-                className={styles.bodyCard}
-              >
-                <img src={item.image} alt="" />
-                <div className={styles.bodyCopy}>
-                  <strong>{item.type}</strong>
-                  <span>{item.blurb}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
+        <div className={styles.bodyGrid}>
+          {BODY.map((item) => (
+            <Link
+              key={item.type}
+              to={`/cars?q=${encodeURIComponent(item.type)}`}
+              className={styles.bodyCard}
+            >
+              <img src={item.image} alt="" />
+              <div className={styles.bodyCopy}>
+                <strong>{item.type}</strong>
+                <span>{item.blurb}</span>
+              </div>
+            </Link>
+          ))}
         </div>
 
         <div className={styles.brandsBlock}>

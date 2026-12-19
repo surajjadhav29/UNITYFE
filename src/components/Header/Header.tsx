@@ -1,7 +1,8 @@
-import { Car, Menu, Phone, X } from 'lucide-react';
-import { useState } from 'react';
+import { Car, LogIn, Menu, Phone, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { BUSINESS } from '../../data/business';
+import { prefetchRoute } from '../../lib/prefetchRoutes';
 import styles from './Header.module.css';
 
 const LINKS = [
@@ -14,6 +15,16 @@ const LINKS = [
 
 export function Header() {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const prefetch = () => prefetchRoute('/admin/login');
+    const idle = window.requestIdleCallback?.(prefetch, { timeout: 4000 });
+    const timer = idle === undefined ? window.setTimeout(prefetch, 2500) : undefined;
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, []);
 
   function closeMenu() {
     setOpen(false);
@@ -32,6 +43,9 @@ export function Header() {
             className={styles.logo}
             src="/images/unity-logo.png"
             alt="Unity Auto Solutions"
+            width={160}
+            height={48}
+            decoding="async"
           />
         </NavLink>
 
@@ -45,12 +59,28 @@ export function Header() {
                   `${styles.link} ${isActive ? styles.active : ''}`
                 }
                 end={link.to === '/'}
+                onMouseEnter={() => prefetchRoute(link.to)}
+                onFocus={() => prefetchRoute(link.to)}
               >
                 {link.label}
               </NavLink>
             ))}
           </div>
-          <Link className={styles.browse} to="/buy">
+          <Link
+            className={styles.login}
+            to="/admin/login"
+            onMouseEnter={() => prefetchRoute('/admin/login')}
+            onFocus={() => prefetchRoute('/admin/login')}
+          >
+            <LogIn size={13} aria-hidden />
+            Login
+          </Link>
+          <Link
+            className={styles.browse}
+            to="/buy"
+            onMouseEnter={() => prefetchRoute('/buy')}
+            onFocus={() => prefetchRoute('/buy')}
+          >
             <Car size={16} aria-hidden />
             Browse cars
           </Link>
@@ -87,6 +117,10 @@ export function Header() {
               {link.label}
             </NavLink>
           ))}
+          <Link className={styles.login} to="/admin/login" onClick={closeMenu}>
+            <LogIn size={14} aria-hidden />
+            Login
+          </Link>
           <Link className={styles.browse} to="/buy" onClick={closeMenu}>
             Browse cars
           </Link>

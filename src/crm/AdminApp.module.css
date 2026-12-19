@@ -1,0 +1,13 @@
+.authFallback {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--crm-bg, #f4f6f9);
+}
+
+.authFallbackText {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--crm-muted, #64748b);
+  font-weight: 600;
+}

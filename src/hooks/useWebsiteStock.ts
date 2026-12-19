@@ -3,6 +3,7 @@ import { CARS } from '../data/cars';
 import type { Car } from '../types/car.types';
 import { CRM_STORAGE_KEY } from '../crm/constants';
 import { normalizeLoadedState } from '../crm/utils/migrateState';
+import { inferBodyType } from '../utils/inferBodyType';
 
 function shortRegistrationCode(reg?: string): string | undefined {
   if (!reg?.trim()) return 'MH';
@@ -38,7 +39,7 @@ function mapCrmCars(raw: string | null): Car[] {
           transmission: v.transmission,
           price: v.sellingPrice,
           location: v.registrationCity ?? 'Pune',
-          bodyType: 'Sedan',
+          bodyType: inferBodyType(v.brand, v.model),
           image: v.image,
           color: v.color,
           owners: v.previousOwners ?? 1,

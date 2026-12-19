@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import styles from './HomePromoCarousel.module.css';
 
 const PROMISES = [
@@ -52,7 +54,80 @@ const PROMISES = [
   },
 ] as const;
 
+function useSliderMode() {
+  const [slider, setSlider] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 800px)');
+    const update = () => setSlider(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  return slider;
+}
+
+function PromiseCard({
+  item,
+}: {
+  item: (typeof PROMISES)[number];
+}) {
+  return (
+    <article className={styles.card}>
+      <div className={styles.media}>
+        <img
+          src={item.image}
+          alt=""
+          loading="lazy"
+          style={{ objectPosition: item.objectPosition }}
+        />
+      </div>
+      <div className={styles.body}>
+        <h3>{item.title}</h3>
+        <p>{item.text}</p>
+      </div>
+    </article>
+  );
+}
+
 export function HomePromoCarousel() {
+  const sliderMode = useSliderMode();
+  const visible = 1;
+  const maxIndex = Math.max(PROMISES.length - visible, 0);
+  const [index, setIndex] = useState(0);
+
+  const viewportStyle = useMemo(
+    () => ({ '--visible': visible }) as CSSProperties,
+    [],
+  );
+
+  useEffect(() => {
+    setIndex((current) => Math.min(current, maxIndex));
+  }, [maxIndex, sliderMode]);
+
+  useEffect(() => {
+    if (!sliderMode) return undefined;
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current >= maxIndex ? 0 : current + 1));
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, [maxIndex, sliderMode]);
+
+  function show(next: number) {
+    if (next < 0) {
+      setIndex(maxIndex);
+      return;
+    }
+    if (next > maxIndex) {
+      setIndex(0);
+      return;
+    }
+    setIndex(next);
+  }
+
+  const step = 100 / visible;
+
   return (
     <section className={styles.section} aria-labelledby="unity-promise-heading">
       <div className="container">
@@ -61,37 +136,67 @@ export function HomePromoCarousel() {
           <h2 id="unity-promise-heading">Buy with confidence</h2>
         </header>
 
-        <p className={styles.scrollHint} aria-hidden="true">
-          Swipe to explore
-        </p>
+        {sliderMode ? (
+          <div className={styles.panel}>
+            <div className={styles.slider}>
+              <button
+                type="button"
+                className={`${styles.arrow} ${styles.prev}`}
+                aria-label="Previous promise"
+                onClick={() => show(index - 1)}
+              >
+                <ChevronLeft size={20} strokeWidth={2.25} />
+              </button>
 
-        <div
-          className={`${styles.trackShell} mobile-scroll-bleed`}
-          tabIndex={0}
-          role="region"
-          aria-label="Buy with confidence — scroll horizontally on mobile"
-        >
-          <ul className={`${styles.grid} mobile-scroll-bleed__track`}>
+              <div
+                className={styles.viewport}
+                style={viewportStyle}
+                aria-live="polite"
+              >
+                <ul
+                  className={styles.track}
+                  style={{ transform: `translateX(-${index * step}%)` }}
+                >
+                  {PROMISES.map((item) => (
+                    <li key={item.id} className={styles.slide}>
+                      <PromiseCard item={item} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                className={`${styles.arrow} ${styles.next}`}
+                aria-label="Next promise"
+                onClick={() => show(index + 1)}
+              >
+                <ChevronRight size={20} strokeWidth={2.25} />
+              </button>
+            </div>
+
+            <div className={styles.dots}>
+              {Array.from({ length: maxIndex + 1 }, (_, dotIndex) => (
+                <button
+                  key={dotIndex}
+                  type="button"
+                  className={dotIndex === index ? styles.dotActive : styles.dot}
+                  aria-label={`Show promise ${dotIndex + 1} of ${maxIndex + 1}`}
+                  aria-current={dotIndex === index ? 'true' : undefined}
+                  onClick={() => show(dotIndex)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <ul className={styles.grid}>
             {PROMISES.map((item) => (
               <li key={item.id}>
-                <article className={styles.card}>
-                  <div className={styles.media}>
-                    <img
-                      src={item.image}
-                      alt=""
-                      loading="lazy"
-                      style={{ objectPosition: item.objectPosition }}
-                    />
-                  </div>
-                  <div className={styles.body}>
-                    <h3>{item.title}</h3>
-                    <p>{item.text}</p>
-                  </div>
-                </article>
+                <PromiseCard item={item} />
               </li>
             ))}
           </ul>
-        </div>
+        )}
       </div>
     </section>
   );

@@ -192,7 +192,10 @@ export function SellPage() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.hero} aria-label="Sell your car">
+      <section
+        className={`${styles.hero} site-page-banner`}
+        aria-label="Sell your car"
+      >
         <div className="container">
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>

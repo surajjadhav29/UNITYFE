@@ -1,19 +1,39 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout/Layout';
-import { AboutPage } from './pages/AboutPage';
-import { BrowsePage } from './pages/BrowsePage';
-import { CarDetailsPage } from './pages/CarDetailsPage';
-import { ContactPage } from './pages/ContactPage';
-import { BuyPage } from './pages/BuyPage';
-import { HomePage } from './pages/HomePage';
-import { SellPage } from './pages/SellPage';
-import { AdminApp } from './crm/AdminApp';
+import { AdminEntryFallback } from './components/Layout/AdminEntryFallback';
+
+const HomePage = lazy(() =>
+  import('./pages/HomePage').then((m) => ({ default: m.HomePage })),
+);
+const BuyPage = lazy(() => import('./pages/BuyPage').then((m) => ({ default: m.BuyPage })));
+const SellPage = lazy(() => import('./pages/SellPage').then((m) => ({ default: m.SellPage })));
+const BrowsePage = lazy(() =>
+  import('./pages/BrowsePage').then((m) => ({ default: m.BrowsePage })),
+);
+const CarDetailsPage = lazy(() =>
+  import('./pages/CarDetailsPage').then((m) => ({ default: m.CarDetailsPage })),
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
+const AdminApp = lazy(() => import('./crm/AdminApp').then((m) => ({ default: m.AdminApp })));
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/admin/*" element={<AdminApp />} />
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense fallback={<AdminEntryFallback />}>
+              <AdminApp />
+            </Suspense>
+          }
+        />
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="buy" element={<BuyPage />} />

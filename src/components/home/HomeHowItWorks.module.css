@@ -146,10 +146,6 @@
   line-height: 1.55;
 }
 
-.stepsShell {
-  position: relative;
-}
-
 @media (max-width: 860px) {
   .head {
     flex-direction: column;
@@ -177,30 +173,38 @@
     padding: 2.75rem 0 2.5rem;
   }
 
-  .stepsShell::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0.35rem;
-    width: 2rem;
-    pointer-events: none;
-    background: linear-gradient(90deg, transparent, #ffffff 88%);
+  .head {
+    margin-bottom: 1.5rem;
   }
 
   .steps {
-    display: flex;
-    grid-template-columns: unset;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    --mobile-scroll-item-width: clamp(268px, 82vw, 300px);
-    --mobile-scroll-gap: 0.85rem;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
   }
 
-  .steps > li {
-    display: flex;
-    min-height: 100%;
+  .step {
+    padding: 1.25rem 1.15rem 1.2rem;
+  }
+
+  .step h3 {
+    font-size: 1rem;
+    line-height: 1.35;
+    padding-right: 2.25rem;
+  }
+
+  .step p {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .num {
+    top: 0.85rem;
+    right: 0.9rem;
+    font-size: 1.15rem;
+  }
+
+  .icon {
+    margin-bottom: 0.75rem;
   }
 
   .step:hover {

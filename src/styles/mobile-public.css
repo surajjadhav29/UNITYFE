@@ -1,26 +1,32 @@
-/* Public site — mobile-first touch & rhythm (≤639px) */
-@media (max-width: 639px) {
+/* Public site — mobile-first touch & rhythm (≤800px) */
+@media (max-width: 800px) {
   :root {
     --header-height: 64px;
-    --page-gutter: 1rem;
+    /* Used by horizontal scroll strips; matches Tailwind `px-4` (16px per side) */
+    --page-gutter: 32px;
   }
 
   html {
     scroll-padding-top: calc(var(--header-height) + 0.5rem);
+    overflow-x: clip;
   }
 
   body {
+    overflow-x: clip;
     -webkit-tap-highlight-color: rgba(37, 99, 235, 0.12);
   }
 }
 
-/* Full-bleed horizontal scroll inside `.container` */
+/* Horizontal scroll strip — inside `.container`, no 100vw page shift */
 @media (max-width: 639px) {
   .mobile-scroll-bleed {
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
-    padding-left: max(var(--page-gutter), env(safe-area-inset-left, 0px));
-    padding-right: max(var(--page-gutter), env(safe-area-inset-right, 0px));
+    --bleed-inset: max(var(--page-gutter), env(safe-area-inset-left, 0px));
+
+    width: calc(100% + var(--page-gutter));
+    max-width: none;
+    margin-inline: calc(var(--page-gutter) / -2);
+    padding-left: calc(var(--page-gutter) / 2);
+    padding-right: calc(var(--page-gutter) / 2 + env(safe-area-inset-right, 0px));
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
@@ -36,22 +42,26 @@
 
   .mobile-scroll-bleed__track {
     display: flex;
+    flex-direction: row;
     flex-wrap: nowrap;
     align-items: stretch;
     gap: var(--mobile-scroll-gap, 0.85rem);
     width: max-content;
+    min-width: 100%;
     max-width: none;
     padding-bottom: 0.35rem;
+    padding-right: calc(var(--page-gutter) * 0.75);
   }
 
   .mobile-scroll-bleed__track > * {
     flex: 0 0 var(--mobile-scroll-item-width, clamp(260px, 78vw, 320px));
     scroll-snap-align: start;
     max-width: none;
+    min-width: 0;
   }
 
   .mobile-scroll-bleed--wide > .mobile-scroll-bleed__track > * {
-    --mobile-scroll-item-width: clamp(280px, 86vw, 340px);
+    flex-basis: clamp(280px, 86vw, 340px);
   }
 }
 
