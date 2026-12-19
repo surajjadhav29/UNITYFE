@@ -1,0 +1,263 @@
+/* Hooter.in-style page backdrop (sell-used-car white content block) */
+
+.home-hooter-surface {
+  position: relative;
+  background: #ffffff;
+  isolation: isolate;
+}
+
+.home-hooter-surface__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.home-hooter-backdrop {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.home-hooter-backdrop__desk {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .home-hooter-backdrop__desk {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.hhb-abs {
+  position: absolute;
+}
+
+.hhb-glow {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.hhb-glow--pink {
+  width: min(520px, 36vw);
+  height: min(520px, 36vw);
+  background: radial-gradient(circle, rgba(225, 29, 116, 0.16) 0%, rgba(255, 255, 255, 0) 68%);
+}
+
+.hhb-glow--purple {
+  width: min(460px, 32vw);
+  height: min(460px, 32vw);
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.14) 0%, rgba(255, 255, 255, 0) 68%);
+}
+
+.hhb-glow--orange {
+  width: min(440px, 30vw);
+  height: min(440px, 30vw);
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.12) 0%, rgba(255, 255, 255, 0) 68%);
+}
+
+.hhb-glow--pink-soft {
+  width: min(460px, 32vw);
+  height: min(460px, 32vw);
+  background: radial-gradient(circle, rgba(225, 29, 116, 0.12) 0%, rgba(255, 255, 255, 0) 68%);
+}
+
+.hhb-glow--green {
+  width: min(520px, 36vw);
+  height: min(520px, 36vw);
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, rgba(255, 255, 255, 0) 68%);
+}
+
+.hhb-glow--purple-soft {
+  width: min(480px, 34vw);
+  height: min(480px, 34vw);
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.12) 0%, rgba(255, 255, 255, 0) 68%);
+}
+
+.hhb-dots {
+  position: absolute;
+  background-size: 16px 16px;
+}
+
+.hhb-dots--rose {
+  width: 112px;
+  height: 96px;
+  background-image: radial-gradient(rgba(137, 4, 61, 0.22) 1.8px, transparent 2px);
+}
+
+.hhb-dots--purple {
+  width: 96px;
+  height: 128px;
+  background-image: radial-gradient(rgba(124, 58, 237, 0.24) 1.8px, transparent 2px);
+}
+
+.hhb-dots--orange {
+  width: 112px;
+  height: 96px;
+  background-image: radial-gradient(rgba(194, 65, 12, 0.22) 1.8px, transparent 2px);
+}
+
+.hhb-ring-dot {
+  position: absolute;
+  border-radius: 50%;
+  border: 2.3px solid;
+  opacity: 0.45;
+}
+
+.hhb-ring-dot--purple {
+  width: 18px;
+  height: 18px;
+  border-color: rgb(124, 58, 237);
+}
+
+.hhb-ring-dot--pink {
+  width: 22px;
+  height: 22px;
+  border-color: rgb(225, 29, 116);
+}
+
+.hhb-ring-dot--green {
+  width: 20px;
+  height: 20px;
+  border-color: rgb(16, 185, 129);
+}
+
+/* Positions — matched to hooter.in inline styles (desktop) */
+.hhb-pos-a {
+  left: -200px;
+  top: -160px;
+}
+
+.hhb-pos-b {
+  left: 36px;
+  top: 2%;
+}
+
+.hhb-pos-c {
+  right: -170px;
+  top: 1%;
+}
+
+.hhb-pos-d {
+  right: 70px;
+  top: 13%;
+}
+
+.hhb-pos-e {
+  right: -220px;
+  top: 16%;
+}
+
+.hhb-pos-f {
+  left: -40px;
+  top: 21%;
+}
+
+.hhb-pos-g {
+  left: 54px;
+  top: 25%;
+}
+
+.hhb-pos-h {
+  left: 92px;
+  top: 29%;
+}
+
+.hhb-pos-i {
+  left: -190px;
+  top: 36%;
+}
+
+.hhb-pos-j {
+  right: 34px;
+  top: 38%;
+}
+
+.hhb-pos-k {
+  right: 96px;
+  top: 47%;
+}
+
+.hhb-pos-l {
+  left: -220px;
+  top: 46%;
+}
+
+.hhb-pos-m {
+  right: -50px;
+  top: 53%;
+}
+
+.hhb-pos-n {
+  right: 60px;
+  top: 57%;
+}
+
+.hhb-pos-o {
+  right: -200px;
+  top: 60%;
+}
+
+.hhb-pos-p {
+  left: 30px;
+  top: 63%;
+}
+
+.hhb-pos-q {
+  left: 80px;
+  top: 71%;
+}
+
+.hhb-pos-r {
+  right: 84px;
+  top: 70%;
+}
+
+.hhb-pos-s {
+  right: -180px;
+  top: 74%;
+}
+
+.hhb-pos-t {
+  left: -60px;
+  top: 80%;
+}
+
+.hhb-pos-u {
+  left: -220px;
+  bottom: -200px;
+}
+
+.hhb-pos-v {
+  right: -200px;
+  bottom: -180px;
+}
+
+.hhb-pos-w {
+  right: 40px;
+  bottom: 50px;
+}
+
+.hhb-pos-x {
+  left: 70px;
+  bottom: 120px;
+}
+
+@media (max-width: 1280px) {
+  .hhb-pos-c,
+  .hhb-pos-e,
+  .hhb-pos-i,
+  .hhb-pos-o,
+  .hhb-pos-s,
+  .hhb-pos-v {
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hooter-backdrop {
+    opacity: 0.35;
+  }
+}

@@ -1,6 +1,6 @@
-import { Menu, Phone, X } from 'lucide-react';
+import { Car, Menu, Phone, X } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { BUSINESS } from '../../data/business';
 import styles from './Header.module.css';
 
@@ -36,18 +36,24 @@ export function Header() {
         </NavLink>
 
         <nav className={styles.nav} aria-label="Primary">
-          {LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className={({ isActive }) =>
-                `${styles.link} ${isActive ? styles.active : ''}`
-              }
-              end={link.to === '/'}
-            >
-              {link.label}
-            </NavLink>
-          ))}
+          <div className={styles.navLinks}>
+            {LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={({ isActive }) =>
+                  `${styles.link} ${isActive ? styles.active : ''}`
+                }
+                end={link.to === '/'}
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
+          <Link className={styles.browse} to="/buy">
+            <Car size={16} aria-hidden />
+            Browse cars
+          </Link>
           <a className={styles.cta} href={`tel:${BUSINESS.phoneTel}`}>
             <Phone size={16} aria-hidden="true" />
             {BUSINESS.phoneDisplay}
@@ -81,6 +87,9 @@ export function Header() {
               {link.label}
             </NavLink>
           ))}
+          <Link className={styles.browse} to="/buy" onClick={closeMenu}>
+            Browse cars
+          </Link>
           <a className={styles.cta} href={`tel:${BUSINESS.phoneTel}`} onClick={closeMenu}>
             <Phone size={16} aria-hidden="true" />
             {BUSINESS.phoneDisplay}

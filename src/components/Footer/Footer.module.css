@@ -1,7 +1,14 @@
 .footer {
-  background: var(--color-navy);
-  color: rgba(255, 255, 255, 0.82);
+  --footer-bg: #f1f3f6;
+  --footer-border: #e2e6ec;
+  --footer-text: #4a5568;
+  --footer-heading: #1a0f2e;
+  --footer-muted: #6b7280;
+
+  background: var(--footer-bg);
+  color: var(--footer-text);
   padding: 3rem 0 1.4rem;
+  border-top: 1px solid var(--footer-border);
 }
 
 .grid {
@@ -9,14 +16,14 @@
   grid-template-columns: 1.4fr 1fr 1fr 1fr;
   gap: 2rem;
   padding-bottom: 2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--footer-border);
 }
 
 .brand {
   display: inline-flex;
-  background: var(--color-white);
+  background: transparent;
   border-radius: 12px;
-  padding: 0.35rem 0.55rem;
+  padding: 0;
   margin-bottom: 0.85rem;
 }
 
@@ -31,7 +38,7 @@
 }
 
 .heading {
-  color: var(--color-white);
+  color: var(--footer-heading);
   font-size: 0.95rem;
   margin-bottom: 0.85rem;
 }
@@ -43,8 +50,9 @@
 }
 
 .links a:hover,
-.social a:hover {
-  color: var(--color-white);
+.social a:hover,
+.contact a:hover {
+  color: var(--color-accent);
 }
 
 .contact p,
@@ -62,7 +70,9 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--footer-border);
+  background: #ffffff;
+  color: var(--footer-heading);
   display: grid;
   place-items: center;
 }
@@ -70,7 +80,7 @@
 .copy {
   padding-top: 1.15rem;
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--footer-muted);
 }
 
 @media (max-width: 860px) {
@@ -80,13 +90,47 @@
 }
 
 @media (max-width: 560px) {
+  .footer {
+    padding: 2.35rem 0 1.25rem;
+  }
+
   .grid {
     grid-template-columns: 1fr 1fr;
-    gap: 1.4rem 1rem;
+    gap: 1.35rem 1rem;
+    padding-bottom: 1.5rem;
   }
 
   .grid > :first-child,
   .contact {
     grid-column: 1 / -1;
+  }
+
+  .blurb {
+    max-width: none;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+  }
+
+  .copy {
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 400px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .grid > :first-child,
+  .contact {
+    grid-column: auto;
   }
 }

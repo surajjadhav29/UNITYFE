@@ -1,0 +1,253 @@
+.section {
+  padding: 3.75rem 0 3.25rem;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.header h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.subtitle {
+  margin: 0.55rem 0 0;
+  max-width: 34rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+.viewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--color-accent);
+  padding: 0.55rem 0;
+  border-bottom: 2px solid currentColor;
+  transition: gap var(--transition), color var(--transition);
+}
+
+.viewAll:hover {
+  gap: 0.55rem;
+  color: var(--color-accent-hover);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.35rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.35rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+
+.tab,
+.tabActive {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-muted);
+  transition: background var(--transition), color var(--transition);
+}
+
+.tab:hover {
+  color: var(--color-ink);
+}
+
+.tabActive {
+  background: var(--color-ink);
+  color: var(--color-white);
+}
+
+.sort select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.52rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--color-white);
+  color: var(--color-ink);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--color-muted);
+  background: var(--color-white);
+  border-radius: var(--radius-xl);
+  border: 1px dashed var(--color-border);
+}
+
+.empty a {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.footerCta {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.browseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.75rem 1.75rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: var(--color-white);
+  font-weight: 700;
+  font-size: 0.95rem;
+  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.22);
+  transition: background var(--transition), transform var(--transition);
+}
+
+.browseBtn:hover {
+  transform: translateY(-2px);
+}
+
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.carTrackShell {
+  position: relative;
+}
+
+@media (max-width: 639px) {
+  .section {
+    padding: 2.75rem 0 2.5rem;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .viewAll {
+    align-self: flex-start;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    border-radius: var(--radius-lg);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    padding-right: 0.5rem;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab,
+  .tabActive {
+    flex-shrink: 0;
+    min-height: 2.5rem;
+  }
+
+  .sort select {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .carTrackShell::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0.35rem;
+    width: 2rem;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #f8fafc 90%);
+  }
+
+  .grid {
+    display: flex;
+    grid-template-columns: unset;
+    gap: 0.85rem;
+    --mobile-scroll-gap: 0.85rem;
+  }
+
+  .grid > div {
+    display: flex;
+    min-height: 100%;
+  }
+
+  .grid > div > * {
+    width: 100%;
+    height: 100%;
+  }
+
+  .grid > div .card:hover {
+    transform: none;
+  }
+
+  .footerCta {
+    margin-top: 1.5rem;
+  }
+
+  .browseBtn {
+    width: 100%;
+    max-width: 22rem;
+  }
+}

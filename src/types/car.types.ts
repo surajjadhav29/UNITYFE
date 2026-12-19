@@ -6,7 +6,7 @@ export type BodyType = 'Hatchback' | 'Sedan' | 'SUV';
 
 export type CarCategoryFilter = 'All Cars' | BodyType;
 
-export type PriceSort = 'none' | 'price-asc' | 'price-desc';
+export type PriceSort = 'none' | 'price-asc' | 'price-desc' | 'year-desc';
 
 export type BudgetRange = 'any' | 'under-5' | '5-10' | '10-15' | '15-plus';
 
@@ -25,4 +25,8 @@ export interface Car {
   color: string;
   owners: number;
   description: string;
+  /** Trim / variant line shown in grey on the title row */
+  variant?: string;
+  /** Short reg display on spec pills (e.g. MH-12) */
+  registrationCode?: string;
 }

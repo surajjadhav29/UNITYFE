@@ -1,14 +1,7 @@
-import { AvailableCars } from '../components/AvailableCars/AvailableCars';
-import { CTA } from '../components/CTA/CTA';
+import { Navigate, useLocation } from 'react-router-dom';
 
+/** Legacy `/cars` browse URL → unified buy experience (GadiDikhao-style). */
 export function BrowsePage() {
-  return (
-    <>
-      <AvailableCars
-        heading="Browse Cars"
-        subtitle="Filter owner listings in Pune by body type and sort by asking price."
-      />
-      <CTA />
-    </>
-  );
+  const { search } = useLocation();
+  return <Navigate to={`/buy${search}#available-cars`} replace />;
 }

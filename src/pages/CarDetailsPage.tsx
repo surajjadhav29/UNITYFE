@@ -3,8 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CarCard } from '../components/AvailableCars/CarCard';
 import { BUSINESS } from '../data/business';
-import { CARS } from '../data/cars';
-import { formatINR, formatKilometres } from '../utils/format';
+import { useWebsiteStock } from '../hooks/useWebsiteStock';
+import { formatEmiFromPrice, formatINR, formatKilometres } from '../utils/format';
 import styles from './CarDetailsPage.module.css';
 
 function ownerLabel(owners: number): string {
@@ -13,7 +13,8 @@ function ownerLabel(owners: number): string {
 
 export function CarDetailsPage() {
   const { id } = useParams();
-  const car = CARS.find((item) => item.id === id);
+  const stock = useWebsiteStock();
+  const car = stock.find((item) => item.id === id);
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -49,8 +50,8 @@ export function CarDetailsPage() {
   ];
   const activeView = views[view] ?? views[0];
   const similar = [
-    ...CARS.filter((item) => item.id !== car.id && item.bodyType === car.bodyType),
-    ...CARS.filter((item) => item.id !== car.id && item.bodyType !== car.bodyType),
+    ...stock.filter((item) => item.id !== car.id && item.bodyType === car.bodyType),
+    ...stock.filter((item) => item.id !== car.id && item.bodyType !== car.bodyType),
   ].slice(0, 3);
 
   const highlights = [
@@ -194,9 +195,10 @@ export function CarDetailsPage() {
 
           <aside className={styles.aside}>
             <div className={styles.interest}>
-              <p className={styles.interestKicker}>Unity Motors</p>
+              <p className={styles.interestKicker}>Unity Auto Solution</p>
               <h2>Interested in this car?</h2>
               <p className={styles.interestPrice}>{formatINR(car.price)}</p>
+              <p className={styles.interestEmi}>EMI from {formatEmiFromPrice(car.price)}*</p>
               <p className={styles.interestText}>
                 Ask the Kondhwa showroom about the {car.brand} {car.model}.
               </p>

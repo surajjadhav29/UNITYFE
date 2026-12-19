@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SellCarProvider } from '../../context/SellCarContext';
-import { CustomerReviews } from '../CustomerReviews/CustomerReviews';
 import { Footer } from '../Footer/Footer';
 import { Header } from '../Header/Header';
 import { SellCarModal } from '../SellCarModal/SellCarModal';
@@ -25,7 +24,6 @@ export function Layout() {
         <main className={styles.main}>
           <Outlet />
         </main>
-        <CustomerReviews />
         <Footer />
         <WhatsAppButton />
         {sellOpen ? <SellCarModal onClose={closeSellModal} /> : null}

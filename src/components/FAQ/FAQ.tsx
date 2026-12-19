@@ -5,24 +5,24 @@ import styles from './FAQ.module.css';
 
 const QUESTIONS = [
   {
-    q: 'Where is Unity Auto Solution?',
-    a: `${BUSINESS.address}. Plus code ${BUSINESS.plusCode}.`,
+    q: 'Where can I see the cars?',
+    a: `At the Unity Motors showroom: ${BUSINESS.address}. Plus code ${BUSINESS.plusCode}.`,
   },
   {
     q: 'What are the showroom hours?',
-    a: `The Google listing shows ${BUSINESS.hours}. ${BUSINESS.hoursNote}`,
+    a: `${BUSINESS.hours}. ${BUSINESS.hoursNote}`,
   },
   {
-    q: 'Which areas around Pune do you mention?',
-    a: `The public listing names ${BUSINESS.areas.join(', ')}, and nearby parts of Pune.`,
+    q: 'Can I take a test drive?',
+    a: `Yes — call ${BUSINESS.phoneDisplay} or visit Kondhwa and the team will arrange a drive for cars that are available.`,
   },
   {
-    q: 'How do I ask about a car?',
-    a: `Call ${BUSINESS.phoneDisplay} or use the contact form. This website does not send messages to a server.`,
+    q: 'How do prices work?',
+    a: 'Asking price is shown on each listing. You finalise the deal at the showroom after you have seen the car and papers.',
   },
   {
-    q: 'Can I share a car I want to sell?',
-    a: 'Open Sell Your Car and fill in the form. It stays in the browser and is not sent to a server.',
+    q: 'I want to sell my car — what next?',
+    a: 'Use Sell Your Car to share basic details, then call or visit the showroom. The online form stays in your browser until a backend is connected.',
   },
 ] as const;
 
@@ -32,12 +32,25 @@ export function FAQ() {
   return (
     <section className={styles.section} aria-labelledby="faq-heading">
       <div className="container">
-        <h2 id="faq-heading">Questions about cars in Kondhwa</h2>
+        <div className={styles.head}>
+          <p className={styles.kicker}>FAQ</p>
+          <h2 id="faq-heading">Questions buyers ask in Kondhwa</h2>
+        </div>
+        <div className={styles.wrap}>
+          <div className={styles.aside}>
+            <p className={styles.asideText}>
+              Straight answers for buyers in Kondhwa, NIBM, Undri, and nearby — no callback forms,
+              just call or visit the showroom.
+            </p>
+            <a className={styles.asideCta} href={`tel:${BUSINESS.phoneTel}`}>
+              Call {BUSINESS.phoneDisplay}
+            </a>
+          </div>
         <div className={styles.list}>
           {QUESTIONS.map((item, index) => {
             const expanded = open === index;
             return (
-              <div key={item.q} className={styles.item}>
+              <div key={item.q} className={expanded ? `${styles.item} ${styles.itemOpen}` : styles.item}>
                 <button
                   type="button"
                   className={styles.question}
@@ -55,6 +68,7 @@ export function FAQ() {
               </div>
             );
           })}
+        </div>
         </div>
       </div>
     </section>

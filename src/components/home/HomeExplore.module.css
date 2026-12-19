@@ -1,0 +1,243 @@
+.section {
+  padding: 3.75rem 0 3.25rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+
+.head {
+  margin-bottom: 2rem;
+  max-width: 40rem;
+}
+
+.kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.bodyGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+  margin-bottom: 2.25rem;
+}
+
+.bodyCard {
+  position: relative;
+  display: block;
+  min-height: 228px;
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 36px rgba(15, 23, 42, 0.08);
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow var(--transition);
+}
+
+.bodyCard:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.1),
+    0 20px 48px rgba(15, 23, 42, 0.08);
+}
+
+.bodyCard img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms ease;
+}
+
+.bodyCard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(7, 11, 20, 0.88) 0%,
+    rgba(7, 11, 20, 0.35) 48%,
+    rgba(7, 11, 20, 0.08) 100%
+  );
+}
+
+.bodyCard:hover img {
+  transform: scale(1.05);
+}
+
+.bodyCopy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  min-height: 228px;
+  padding: 1.35rem;
+  color: var(--color-white);
+}
+
+.bodyCopy strong {
+  font-family: var(--font-heading);
+  font-size: 1.28rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.bodyCopy span {
+  font-size: 0.88rem;
+  opacity: 0.9;
+  line-height: 1.45;
+}
+
+.brandsBlock,
+.areas {
+  padding: 1.5rem 1.35rem;
+  border-radius: 20px;
+  background: var(--color-white);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 32px rgba(15, 23, 42, 0.05);
+}
+
+.brandsBlock h3,
+.areas h3 {
+  margin: 0 0 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.brands,
+.areaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.brands a,
+.areaChips a {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: #f8fafc;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--color-ink);
+  transition:
+    border-color var(--transition),
+    background var(--transition),
+    color var(--transition),
+    transform var(--transition);
+}
+
+.brands a:hover,
+.areaChips a:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  transform: translateY(-1px);
+}
+
+.areas {
+  margin-top: 1.15rem;
+}
+
+.bodyTrack {
+  position: relative;
+  margin-bottom: 2.25rem;
+}
+
+@media (max-width: 860px) {
+  .bodyCard,
+  .bodyCopy {
+    min-height: 200px;
+  }
+}
+
+@media (max-width: 639px) {
+  .section {
+    padding: 2.75rem 0 2.5rem;
+  }
+
+  .bodyTrack {
+    margin-bottom: 1.75rem;
+  }
+
+  .bodyTrack::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0.35rem;
+    width: 2rem;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #ffffff 88%);
+  }
+
+  .bodyGrid {
+    display: flex;
+    grid-template-columns: unset;
+    margin-bottom: 0;
+    --mobile-scroll-item-width: clamp(240px, 72vw, 280px);
+    --mobile-scroll-gap: 0.75rem;
+  }
+
+  .bodyCard {
+    min-height: 200px;
+  }
+
+  .bodyCard:hover {
+    transform: none;
+  }
+
+  .brands {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    padding-bottom: 0.25rem;
+  }
+
+  .brands::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brands a {
+    flex-shrink: 0;
+  }
+
+  .areaChips {
+    gap: 0.4rem;
+  }
+
+  .areaChips a {
+    font-size: 0.78rem;
+    padding: 0.4rem 0.75rem;
+  }
+}
+
+@media (max-width: 860px) and (min-width: 640px) {
+  .bodyGrid {
+    grid-template-columns: 1fr;
+  }
+}

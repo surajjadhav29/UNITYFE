@@ -1,0 +1,62 @@
+/* Public site — mobile-first touch & rhythm (≤639px) */
+@media (max-width: 639px) {
+  :root {
+    --header-height: 64px;
+    --page-gutter: 1rem;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--header-height) + 0.5rem);
+  }
+
+  body {
+    -webkit-tap-highlight-color: rgba(37, 99, 235, 0.12);
+  }
+}
+
+/* Full-bleed horizontal scroll inside `.container` */
+@media (max-width: 639px) {
+  .mobile-scroll-bleed {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding-left: max(var(--page-gutter), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--page-gutter), env(safe-area-inset-right, 0px));
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+
+  .mobile-scroll-bleed::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-scroll-bleed__track {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--mobile-scroll-gap, 0.85rem);
+    width: max-content;
+    max-width: none;
+    padding-bottom: 0.35rem;
+  }
+
+  .mobile-scroll-bleed__track > * {
+    flex: 0 0 var(--mobile-scroll-item-width, clamp(260px, 78vw, 320px));
+    scroll-snap-align: start;
+    max-width: none;
+  }
+
+  .mobile-scroll-bleed--wide > .mobile-scroll-bleed__track > * {
+    --mobile-scroll-item-width: clamp(280px, 86vw, 340px);
+  }
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .mobile-scroll-bleed {
+    scroll-behavior: smooth;
+  }
+}

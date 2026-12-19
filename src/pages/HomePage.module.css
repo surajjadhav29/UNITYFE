@@ -1,0 +1,9 @@
+.page {
+  background: var(--color-white);
+  overflow-x: clip;
+}
+
+/* Shared home section rhythm */
+.page > section:last-of-type {
+  padding-bottom: 4.5rem;
+}
