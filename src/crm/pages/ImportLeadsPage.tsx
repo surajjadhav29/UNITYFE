@@ -4,6 +4,7 @@ import { Upload } from 'lucide-react';
 import { CrmTable } from '../common/components/CrmTable';
 import { useCrm } from '../context/CrmContext';
 import { canImportLeads } from '../utils/permissions';
+import { importLeadsCsvFile } from '../api/leadsApi';
 import type { LeadSource } from '../types/crm.types';
 import { LEAD_SOURCES } from '../constants';
 
@@ -33,9 +34,10 @@ function parseCsv(text: string): PreviewRow[] {
 
   const rows: PreviewRow[] = [];
   for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].match(/("([^"]|"")*"|[^,]*)/g)?.map((c) =>
-      c.replace(/^"|"$/g, '').replace(/""/g, '"').trim(),
-    ) ?? [];
+    const cols =
+      lines[i].match(/("([^"]|"")*"|[^,]*)/g)?.map((c) =>
+        c.replace(/^"|"$/g, '').replace(/""/g, '"').trim(),
+      ) ?? [];
     const customerName = cols[nameI]?.trim();
     const mobile = cols[mobileI]?.replace(/\D/g, '').slice(-10);
     if (!customerName || mobile.length !== 10) continue;
@@ -55,10 +57,13 @@ function parseCsv(text: string): PreviewRow[] {
 }
 
 export function ImportLeadsPage() {
-  const { currentUser, createLead } = useCrm();
+  const { currentUser, refreshLeads } = useCrm();
   const [preview, setPreview] = useState<PreviewRow[]>([]);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [rowErrors, setRowErrors] = useState<{ row: number; message: string }[]>([]);
 
   if (!currentUser) return null;
   if (!canImportLeads(currentUser)) {
@@ -68,13 +73,17 @@ export function ImportLeadsPage() {
   function onFile(e: ChangeEvent<HTMLInputElement>) {
     setError('');
     setMessage('');
+    setRowErrors([]);
     const file = e.target.files?.[0];
     if (!file) return;
+    setImportFile(file);
     const reader = new FileReader();
     reader.onload = () => {
       const rows = parseCsv(String(reader.result ?? ''));
       if (rows.length === 0) {
-        setError('Could not read CSV. Need columns: customer name, mobile (optional: source, city, budget).');
+        setError(
+          'Could not read CSV. Need columns: customer name, mobile (optional: source, city, budget).',
+        );
         setPreview([]);
         return;
       }
@@ -83,24 +92,26 @@ export function ImportLeadsPage() {
     reader.readAsText(file);
   }
 
-  function importAll() {
-    let ok = 0;
-    for (const row of preview) {
-      const result = createLead({
-        customerName: row.customerName,
-        mobile: row.mobile,
-        source: row.source,
-        city: row.city,
-        budget: row.budget,
-        preferredCar: row.preferredCar,
-        priority: 'Warm',
-        assignedStaffId: currentUser!.role === 'admin' ? null : currentUser!.id,
-        status: 'New',
-      });
-      if (result && typeof result === 'object' && 'id' in result) ok++;
+  async function importAll() {
+    if (!importFile) return;
+    setImporting(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await importLeadsCsvFile(importFile);
+      await refreshLeads();
+      setRowErrors(result.errors ?? []);
+      setMessage(`${result.imported} leads imported as New.`);
+      if (result.errors?.length) {
+        setError(`${result.errors.length} row(s) had errors (see list below).`);
+      }
+      setPreview([]);
+      setImportFile(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Import failed.');
+    } finally {
+      setImporting(false);
     }
-    setMessage(`${ok} leads imported as New.`);
-    setPreview([]);
   }
 
   return (
@@ -109,7 +120,7 @@ export function ImportLeadsPage() {
         <div>
           <h1 className="crm-page-title">Import leads</h1>
           <p className="crm-page-sub">
-            Upload CSV — new rows appear as <strong>New</strong> (stored in this browser)
+            Upload CSV — rows are saved to the <strong>UNITYBE</strong> API as <strong>New</strong>
           </p>
         </div>
       </header>
@@ -128,37 +139,52 @@ export function ImportLeadsPage() {
       {error ? <div className="crm-alert crm-alert-error">{error}</div> : null}
       {message ? <div className="crm-alert crm-alert-success">{message}</div> : null}
 
+      {rowErrors.length > 0 ? (
+        <ul className="crm-alert crm-alert-warning">
+          {rowErrors.slice(0, 20).map((err, i) => (
+            <li key={i}>
+              Row {err.row}: {err.message}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {preview.length > 0 ? (
         <>
           <div className="crm-actions" style={{ marginBottom: '1rem' }}>
-            <button type="button" className="crm-btn crm-btn-primary" onClick={importAll}>
+            <button
+              type="button"
+              className="crm-btn crm-btn-primary"
+              disabled={importing || !importFile}
+              onClick={() => void importAll()}
+            >
               Import {preview.length} leads
             </button>
-            <Link to="/admin/leads?status=New%20Lead" className="crm-btn crm-btn-secondary">
+            <Link to="/admin/leads?status=New" className="crm-btn crm-btn-secondary">
               View new leads
             </Link>
           </div>
           <CrmTable stickyHeader>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Mobile</th>
-                  <th>Source</th>
-                  <th>City</th>
-                  <th>Budget</th>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Mobile</th>
+                <th>Source</th>
+                <th>City</th>
+                <th>Budget</th>
+              </tr>
+            </thead>
+            <tbody>
+              {preview.slice(0, 50).map((r, i) => (
+                <tr key={i}>
+                  <td>{r.customerName}</td>
+                  <td>{r.mobile}</td>
+                  <td>{r.source}</td>
+                  <td>{r.city ?? '—'}</td>
+                  <td>{r.budget ?? '—'}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {preview.slice(0, 50).map((r, i) => (
-                  <tr key={i}>
-                    <td>{r.customerName}</td>
-                    <td>{r.mobile}</td>
-                    <td>{r.source}</td>
-                    <td>{r.city ?? '—'}</td>
-                    <td>{r.budget ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
+              ))}
+            </tbody>
           </CrmTable>
         </>
       ) : null}

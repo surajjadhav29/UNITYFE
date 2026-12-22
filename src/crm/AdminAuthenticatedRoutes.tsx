@@ -8,6 +8,7 @@ import { LeadFormPage } from './pages/LeadFormPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 import { VehicleFormPage } from './pages/VehicleFormPage';
 import { UsersPage } from './pages/UsersPage';
+import { RolesPage } from './pages/RolesPage';
 import { LogsPage } from './pages/LogsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { FollowUpsPage } from './pages/FollowUpsPage';
@@ -54,6 +55,14 @@ export function AdminAuthenticatedRoutes() {
           element={
             <RequireAdmin>
               <UsersPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="roles"
+          element={
+            <RequireAdmin>
+              <RolesPage />
             </RequireAdmin>
           }
         />

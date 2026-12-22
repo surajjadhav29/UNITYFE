@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useCrm } from '../context/CrmContext';
 import { LeadStatusBadge } from '../components/StatusBadge';
@@ -27,11 +27,18 @@ export function LeadDetailPage() {
     logContact,
     addActivity,
     scheduleFollowUp,
+    hydrateLead,
+    leadsLoading,
   } = useCrm();
 
   const [message, setMessage] = useState('');
 
   const lead = state.leads.find((l) => l.id === id);
+
+  useEffect(() => {
+    if (!id || lead) return;
+    void hydrateLead(id);
+  }, [id, lead, hydrateLead]);
 
   const stockOptions = useMemo(() => {
     const mappedId = lead?.interestedVehicleId;
@@ -46,7 +53,10 @@ export function LeadDetailPage() {
     );
   }, [state.vehicles, lead?.interestedVehicleId]);
 
-  if (!lead || !currentUser) return null;
+  if (!currentUser) return null;
+  if (!lead) {
+    return leadsLoading ? <p className="crm-muted-text">Loading lead…</p> : null;
+  }
   if (!canEditLead(currentUser, lead)) {
     return <Navigate to="/admin/leads" replace />;
   }
@@ -124,7 +134,7 @@ export function LeadDetailPage() {
             <PriorityBadge priority={lead.priority} />
           </h1>
           <p className="crm-page-sub">
-            {lead.id} · <LeadStatusBadge status={lead.status} /> · Owner:{' '}
+            {lead.leadNumber ?? lead.id} · <LeadStatusBadge status={lead.status} /> · Owner:{' '}
             {getUserById(lead.assignedStaffId)?.name ?? 'Unassigned'} ·{' '}
             <Link to="/admin/leads" className="crm-link">
               All leads
@@ -157,8 +167,8 @@ export function LeadDetailPage() {
           <QuickScheduleFollowUp
             leadId={lead.id}
             staffId={lead.assignedStaffId ?? currentUser.id}
-            onSchedule={(input) => {
-              scheduleFollowUp({ ...input, status: 'Pending' });
+            onSchedule={async (input) => {
+              await scheduleFollowUp({ ...input, status: 'Pending' });
               setMessage('Follow-up scheduled.');
             }}
           />

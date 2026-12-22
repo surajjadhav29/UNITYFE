@@ -63,6 +63,8 @@ export type PurchaseTimeline =
 
 export interface Lead {
   id: string;
+  /** Display id from API (e.g. LEAD-0001) when synced from backend */
+  leadNumber?: string;
   customerName: string;
   mobile: string;
   alternateContact?: string;

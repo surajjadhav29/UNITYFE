@@ -85,14 +85,14 @@ export function LeadQuickModal({
 
   if (!open || !lead) return null;
 
-  function saveEdit(event: FormEvent) {
+  async function saveEdit(event: FormEvent) {
     event.preventDefault();
     if (!editable) return;
     if (!/^[6-9]\d{9}$/.test(form.mobile.trim())) {
       setError('Enter a valid 10-digit mobile number.');
       return;
     }
-    const result = updateLead(lead!.id, {
+    const result = await updateLead(lead!.id, {
       customerName: form.customerName.trim(),
       mobile: form.mobile.trim(),
       email: form.email.trim() || undefined,

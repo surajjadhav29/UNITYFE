@@ -30,7 +30,7 @@ interface LeadContactLogProps {
   staffOptions: { id: string; name: string }[];
   showAssign: boolean;
   openFollowUpId?: string;
-  onSubmit: (input: LogContactInput) => { ok: true } | { ok: false; error: string };
+  onSubmit: (input: LogContactInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   onSuccess: (summary: string) => void;
 }
 
@@ -70,7 +70,7 @@ export function LeadContactLog({
     return d;
   }, [outcome, nextDays, nextTime, customDate]);
 
-  function onFormSubmit(event: FormEvent) {
+  async function onFormSubmit(event: FormEvent) {
     event.preventDefault();
     const response = clientResponse.trim();
     if (!response) {
@@ -97,7 +97,7 @@ export function LeadContactLog({
       stopFollowUps = true;
     }
 
-    const result = onSubmit({
+    const result = await onSubmit({
       leadId: lead.id,
       contactType,
       clientResponse: response,

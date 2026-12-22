@@ -12,6 +12,7 @@ import {
   Receipt,
   ScrollText,
   Settings,
+  Shield,
   Users,
 } from 'lucide-react';
 import { CrmNotificationsBell } from '../components/CrmNotificationsBell';
@@ -97,6 +98,12 @@ function AdminLayoutShell() {
       to: '/admin/users',
       label: 'Users & team',
       icon: Users,
+      require: canManageUsers,
+    },
+    {
+      to: '/admin/roles',
+      label: 'Roles & permissions',
+      icon: Shield,
       require: canManageUsers,
     },
     {

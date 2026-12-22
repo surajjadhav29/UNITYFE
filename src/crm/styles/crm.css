@@ -1802,6 +1802,69 @@
   color: var(--crm-muted);
 }
 
+.crm-permissions-grid {
+  margin-bottom: 1rem;
+}
+
+.crm-permissions-toolbar {
+  margin-bottom: 0.75rem;
+}
+
+.crm-modules-list {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.crm-modules-list .crm-field-hint {
+  margin: 0.15rem 0 0 1.65rem;
+}
+
+.crm-permissions-module {
+  border: 1px solid var(--crm-border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin: 0;
+}
+
+.crm-permissions-module-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.crm-permissions-module-hint {
+  font-weight: 400;
+  color: var(--crm-muted);
+  font-size: 0.82rem;
+}
+
+.crm-permissions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-permissions-list li + li {
+  margin-top: 0.35rem;
+}
+
+.crm-perm-key {
+  font-size: 0.75rem;
+  color: var(--crm-muted);
+}
+
+.crm-panel-subtitle {
+  font-size: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.crm-field-hint {
+  font-size: 0.82rem;
+  color: var(--crm-muted);
+  margin: 0.35rem 0 0;
+}
+
 @media (max-width: 960px) {
   .crm-layout {
     grid-template-columns: 1fr;

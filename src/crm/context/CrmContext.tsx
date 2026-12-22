@@ -2,10 +2,18 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+import { ApiError } from '../api/client';
+import {
+  fetchCurrentUser,
+  loginWithApi,
+  mapApiUserToCrmUser,
+} from '../api/authApi';
+import { clearAuthToken, loadAuthToken, saveAuthToken } from '../storage/authToken';
 import type {
   Appointment,
   Booking,
@@ -34,6 +42,7 @@ import {
   filterLeadsForUser,
   isTeamLead,
 } from '../utils/permissions';
+import { useApiLeadsState } from '../hooks/useApiLeadsState';
 
 type LeadInput = Omit<
   Lead,
@@ -68,13 +77,20 @@ export interface LogContactInput {
 interface CrmContextValue {
   state: CrmPersistedState;
   currentUser: CrmUser | null;
+  authReady: boolean;
   visibleLeads: Lead[];
-  login: (email: string, password: string) => { ok: true } | { ok: false; message: string };
+  login: (
+    email: string,
+    password: string,
+  ) => Promise<{ ok: true } | { ok: false; message: string }>;
   logout: () => void;
   resetData: () => void;
   getUserById: (id: string | null | undefined) => CrmUser | undefined;
-  createLead: (input: LeadInput) => Lead | { error: string };
-  updateLead: (id: string, patch: Partial<LeadInput>) => Lead | { error: string };
+  createLead: (input: LeadInput) => Promise<Lead | { error: string }>;
+  updateLead: (id: string, patch: Partial<LeadInput>) => Promise<Lead | { error: string }>;
+  refreshLeads: () => Promise<void>;
+  hydrateLead: (id: string) => Promise<Lead | undefined>;
+  leadsLoading: boolean;
   assignLead: (leadId: string, staffId: string | null) => void;
   addActivity: (
     leadId: string,
@@ -84,17 +100,20 @@ interface CrmContextValue {
     input: Omit<FollowUp, 'id' | 'createdAt' | 'updatedAt' | 'status'> & {
       status?: FollowUp['status'];
     },
-  ) => void;
+  ) => Promise<void>;
   completeFollowUp: (followUpId: string, outcome: string) => void;
-  logContact: (input: LogContactInput) => { ok: true } | { ok: false; error: string };
+  logContact: (input: LogContactInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   createVehicle: (input: VehicleInput) => StockVehicle;
   updateVehicle: (id: string, patch: Partial<VehicleInput>) => StockVehicle | null;
   createUser: (input: UserInput) => CrmUser | { error: string };
   updateUser: (id: string, patch: Partial<UserInput>) => CrmUser | { error: string };
   deleteUser: (id: string) => { ok: true } | { ok: false; error: string };
   findDuplicateMobile: (mobile: string, excludeLeadId?: string) => Lead | undefined;
-  bulkAssignLeads: (leadIds: string[], staffId: string | null) => { ok: true } | { ok: false; error: string };
-  deleteLeads: (leadIds: string[]) => { ok: true } | { ok: false; error: string };
+  bulkAssignLeads: (
+    leadIds: string[],
+    staffId: string | null,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  deleteLeads: (leadIds: string[]) => Promise<{ ok: true } | { ok: false; error: string }>;
   visibleAppointments: Appointment[];
   visibleBookings: Booking[];
   createAppointment: (
@@ -138,21 +157,72 @@ function appendAudit(
 
 export function CrmProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CrmPersistedState>(() => loadState());
-  const [session, setSession] = useState(() => loadSession());
+  const [, setSession] = useState(() => loadSession());
+  const [apiUser, setApiUser] = useState<CrmUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
 
   const persist = useCallback((next: CrmPersistedState) => {
     setState(next);
     saveState(next);
   }, []);
 
-  const currentUser = useMemo(
-    () => state.users.find((u) => u.id === session?.userId && u.status === 'active') ?? null,
-    [session, state.users],
-  );
+  useEffect(() => {
+    let cancelled = false;
+
+    async function restoreSession() {
+      const token = loadAuthToken();
+      if (!token) {
+        if (!cancelled) setAuthReady(true);
+        return;
+      }
+      try {
+        const result = await fetchCurrentUser();
+        if (cancelled) return;
+        const user = mapApiUserToCrmUser(result.user);
+        setApiUser(user);
+        const auth = { userId: user.id, signedInAt: new Date().toISOString() };
+        setSession(auth);
+        saveSession(auth);
+      } catch {
+        if (cancelled) return;
+        clearAuthToken();
+        setApiUser(null);
+        setSession(null);
+        saveSession(null);
+      } finally {
+        if (!cancelled) setAuthReady(true);
+      }
+    }
+
+    void restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const currentUser = apiUser;
+  const apiLeadsState = useApiLeadsState(apiUser);
 
   const visibleLeads = useMemo(
-    () => filterLeadsForUser(currentUser, state.leads),
-    [currentUser, state.leads],
+    () =>
+      apiLeadsState.enabled
+        ? apiLeadsState.apiLeads
+        : filterLeadsForUser(currentUser, state.leads),
+    [apiLeadsState.enabled, apiLeadsState.apiLeads, currentUser, state.leads],
+  );
+
+  const mergedState = useMemo(
+    () => ({
+      ...state,
+      leads: apiLeadsState.enabled ? apiLeadsState.apiLeads : state.leads,
+      followUps: apiLeadsState.enabled ? apiLeadsState.apiFollowUps : state.followUps,
+      activities: apiLeadsState.enabled ? apiLeadsState.apiActivities : state.activities,
+      users:
+        apiLeadsState.enabled && apiLeadsState.teamUsers.length > 0
+          ? apiLeadsState.teamUsers
+          : state.users,
+    }),
+    [state, apiLeadsState],
   );
 
   const visibleAppointments = useMemo(() => {
@@ -168,21 +238,21 @@ export function CrmProvider({ children }: { children: ReactNode }) {
   }, [currentUser, state.bookings]);
 
   const getUserById = useCallback(
-    (id: string | null | undefined) => (id ? state.users.find((u) => u.id === id) : undefined),
-    [state.users],
+    (id: string | null | undefined) => {
+      if (!id) return undefined;
+      const fromTeam = apiLeadsState.teamUsers.find((u) => u.id === id);
+      if (fromTeam) return fromTeam;
+      return mergedState.users.find((u) => u.id === id);
+    },
+    [apiLeadsState.teamUsers, mergedState.users],
   );
 
-  const login = useCallback(
-    (email: string, password: string) => {
-      const user = state.users.find(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password,
-      );
-      if (!user) {
-        return { ok: false as const, message: 'Invalid email or password.' };
-      }
-      if (user.status !== 'active') {
-        return { ok: false as const, message: 'This account is deactivated.' };
-      }
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const result = await loginWithApi(email, password);
+      saveAuthToken(result.token);
+      const user = mapApiUserToCrmUser(result.user);
+      setApiUser(user);
       const auth = { userId: user.id, signedInAt: new Date().toISOString() };
       setSession(auth);
       saveSession(auth);
@@ -196,9 +266,19 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         }),
       });
       return { ok: true as const };
-    },
-    [persist, state],
-  );
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 0) {
+          return { ok: false as const, message: error.message };
+        }
+        if (error.status === 401 || error.status === 403) {
+          return { ok: false as const, message: error.message };
+        }
+        return { ok: false as const, message: error.message };
+      }
+      return { ok: false as const, message: 'Sign-in failed. Please try again.' };
+    }
+  }, [persist, state]);
 
   const logout = useCallback(() => {
     if (currentUser) {
@@ -212,6 +292,8 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         }),
       });
     }
+    clearAuthToken();
+    setApiUser(null);
     setSession(null);
     saveSession(null);
   }, [currentUser, persist, state]);
@@ -219,19 +301,22 @@ export function CrmProvider({ children }: { children: ReactNode }) {
   const resetData = useCallback(() => {
     const seed = resetDemoData();
     setState(seed);
+    clearAuthToken();
+    setApiUser(null);
     setSession(null);
     saveSession(null);
   }, []);
 
   const findDuplicateMobile = useCallback(
     (mobile: string, excludeLeadId?: string) => {
+      if (apiLeadsState.enabled) return apiLeadsState.findDuplicateMobile(mobile, excludeLeadId);
       const norm = normalizeMobile(mobile);
       return state.leads.find(
         (lead) =>
           lead.id !== excludeLeadId && normalizeMobile(lead.mobile) === norm,
       );
     },
-    [state.leads],
+    [apiLeadsState, state.leads],
   );
 
   const addActivity = useCallback(
@@ -256,7 +341,8 @@ export function CrmProvider({ children }: { children: ReactNode }) {
   );
 
   const createLead = useCallback(
-    (input: LeadInput): Lead | { error: string } => {
+    async (input: LeadInput): Promise<Lead | { error: string }> => {
+      if (apiLeadsState.enabled) return apiLeadsState.createLead(input);
       if (!currentUser) return { error: 'Not signed in.' };
       if (input.status === 'Lost' && !input.lostReason) {
         return { error: 'Lost reason is required.' };
@@ -298,11 +384,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       });
       return lead;
     },
-    [currentUser, findDuplicateMobile, persist, state],
+    [apiLeadsState, currentUser, findDuplicateMobile, persist, state],
   );
 
   const updateLead = useCallback(
-    (id: string, patch: Partial<LeadInput>): Lead | { error: string } => {
+    async (id: string, patch: Partial<LeadInput>): Promise<Lead | { error: string }> => {
+      if (apiLeadsState.enabled) return apiLeadsState.updateLead(id, patch);
       if (!currentUser) return { error: 'Not signed in.' };
       const existing = state.leads.find((l) => l.id === id);
       if (!existing) return { error: 'Lead not found.' };
@@ -388,7 +475,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       });
       return updated;
     },
-    [currentUser, findDuplicateMobile, getUserById, persist, state],
+    [apiLeadsState, currentUser, findDuplicateMobile, getUserById, persist, state],
   );
 
   const assignLead = useCallback(
@@ -399,11 +486,21 @@ export function CrmProvider({ children }: { children: ReactNode }) {
   );
 
   const scheduleFollowUp = useCallback(
-    (
+    async (
       input: Omit<FollowUp, 'id' | 'createdAt' | 'updatedAt' | 'status'> & {
         status?: FollowUp['status'];
       },
     ) => {
+      if (apiLeadsState.enabled) {
+        await apiLeadsState.scheduleFollowUp({
+          leadId: input.leadId,
+          scheduledAt: input.scheduledAt,
+          type: input.type,
+          assignedStaffId: input.assignedStaffId,
+          notes: input.notes,
+        });
+        return;
+      }
       if (!currentUser) return;
       const now = new Date().toISOString();
       const followUp: FollowUp = {
@@ -434,7 +531,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         ],
       });
     },
-    [currentUser, persist, state],
+    [apiLeadsState, currentUser, persist, state],
   );
 
   const completeFollowUp = useCallback(
@@ -471,7 +568,8 @@ export function CrmProvider({ children }: { children: ReactNode }) {
   );
 
   const logContact = useCallback(
-    (input: LogContactInput): { ok: true } | { ok: false; error: string } => {
+    async (input: LogContactInput): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (apiLeadsState.enabled) return apiLeadsState.logContact(input);
       if (!currentUser) return { ok: false, error: 'Not signed in.' };
       const response = input.clientResponse.trim();
       if (!response) return { ok: false, error: 'Add what the customer said or what you discussed.' };
@@ -659,7 +757,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
 
       return { ok: true };
     },
-    [currentUser, getUserById, persist, state],
+    [apiLeadsState, currentUser, getUserById, persist, state],
   );
 
   const createVehicle = useCallback(
@@ -738,7 +836,11 @@ export function CrmProvider({ children }: { children: ReactNode }) {
   );
 
   const bulkAssignLeads = useCallback(
-    (leadIds: string[], staffId: string | null): { ok: true } | { ok: false; error: string } => {
+    async (
+      leadIds: string[],
+      staffId: string | null,
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (apiLeadsState.enabled) return apiLeadsState.bulkAssignLeads(leadIds, staffId);
       if (!currentUser || !isTeamLead(currentUser)) {
         return { ok: false, error: 'Only admins or managers can bulk assign.' };
       }
@@ -774,11 +876,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       });
       return { ok: true };
     },
-    [currentUser, getUserById, persist, state],
+    [apiLeadsState, currentUser, getUserById, persist, state],
   );
 
   const deleteLeads = useCallback(
-    (leadIds: string[]): { ok: true } | { ok: false; error: string } => {
+    async (leadIds: string[]): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (apiLeadsState.enabled) return apiLeadsState.deleteLeads(leadIds);
       if (!currentUser || currentUser.role !== 'admin') {
         return { ok: false, error: 'Only admins can delete leads.' };
       }
@@ -799,7 +902,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       });
       return { ok: true };
     },
-    [currentUser, persist, state],
+    [apiLeadsState, currentUser, persist, state],
   );
 
   const createAppointment = useCallback(
@@ -1119,9 +1222,13 @@ export function CrmProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      state,
+      state: mergedState,
       currentUser,
+      authReady,
       visibleLeads,
+      leadsLoading: apiLeadsState.leadsLoading,
+      refreshLeads: apiLeadsState.refreshLeads,
+      hydrateLead: apiLeadsState.hydrateLead,
       login,
       logout,
       resetData,
@@ -1150,9 +1257,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       updateSettings,
     }),
     [
-      state,
+      mergedState,
       currentUser,
+      authReady,
       visibleLeads,
+      apiLeadsState.leadsLoading,
+      apiLeadsState.refreshLeads,
       visibleAppointments,
       visibleBookings,
       login,

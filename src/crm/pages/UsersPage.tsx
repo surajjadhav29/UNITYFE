@@ -1,38 +1,64 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   CrmTable,
   crmTableActionsClass,
 } from '../common/components/CrmTable';
+import { ApiError } from '../api/client';
+import { fetchRoles, type ApiRole } from '../api/rolesApi';
+import {
+  createApiUser,
+  deleteApiUser,
+  fetchUsers,
+  mapApiUserRecordToCrmUser,
+  updateApiUser,
+} from '../api/usersApi';
 import { useCrm } from '../context/CrmContext';
-import type { CrmUser, UserRole } from '../types/crm.types';
-import { roleLabel } from '../utils/permissions';
 
-const FORM_ROLES: { value: UserRole; label: string }[] = [
-  { value: 'admin', label: 'Admin' },
-  { value: 'sales', label: 'Sales' },
-  { value: 'staff', label: 'Staff' },
-];
+type UserRow = ReturnType<typeof mapApiUserRecordToCrmUser>;
 
 const emptyForm = {
   name: '',
   email: '',
   phone: '',
-  role: 'staff' as UserRole,
+  roleId: '',
   password: '',
-  status: 'active' as CrmUser['status'],
+  status: 'active' as UserRow['status'],
 };
 
 export function UsersPage() {
-  const { state, currentUser, createUser, updateUser, deleteUser } = useCrm();
+  const { state, currentUser } = useCrm();
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [roles, setRoles] = useState<ApiRole[]>([]);
+  const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [usersRes, rolesRes] = await Promise.all([fetchUsers(), fetchRoles()]);
+      setUsers(usersRes.users.map(mapApiUserRecordToCrmUser));
+      setRoles(rolesRes.roles);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Failed to load users or roles.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   function resetForm() {
-    setForm(emptyForm);
+    setForm({ ...emptyForm, roleId: roles[0]?.id ?? '' });
     setEditingId(null);
     setError('');
   }
@@ -43,21 +69,20 @@ export function UsersPage() {
   }
 
   function openCreate() {
-    resetForm();
+    setForm({ ...emptyForm, roleId: roles[0]?.id ?? '' });
+    setEditingId(null);
     setFormOpen(true);
     setMessage('');
+    setError('');
   }
 
-  function openEdit(user: CrmUser) {
+  function openEdit(user: UserRow) {
     setEditingId(user.id);
     setForm({
       name: user.name,
       email: user.email,
       phone: user.phone,
-      role:
-        user.role === 'admin' || user.role === 'sales' || user.role === 'staff'
-          ? user.role
-          : 'staff',
+      roleId: user.roleId ?? roles[0]?.id ?? '',
       password: '',
       status: user.status,
     });
@@ -66,60 +91,71 @@ export function UsersPage() {
     setMessage('');
   }
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (editingId) {
-      const patch: Parameters<typeof updateUser>[1] = {
-        name: form.name.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        role: form.role,
-        status: form.status,
-      };
-      if (form.password.trim()) {
-        patch.password = form.password;
+    if (!form.roleId) {
+      setError('Select a role from the list.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      if (editingId) {
+        const body: Parameters<typeof updateApiUser>[1] = {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          roleId: form.roleId,
+          status: form.status,
+        };
+        if (form.password.trim()) body.password = form.password;
+        const res = await updateApiUser(editingId, body);
+        setMessage(`Updated ${res.user.name}.`);
+      } else {
+        if (!form.password.trim()) {
+          setError('Password is required for new users.');
+          setSaving(false);
+          return;
+        }
+        const res = await createApiUser({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          password: form.password,
+          roleId: form.roleId,
+          status: 'active',
+        });
+        setMessage(`Created ${res.user.name}.`);
       }
-      const result = updateUser(editingId, patch);
-      if ('error' in result) {
-        setError(result.error);
-        return;
-      }
-      setMessage(`Updated ${result.name}.`);
       closeForm();
-      return;
+      await loadData();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not save user.');
+    } finally {
+      setSaving(false);
     }
-
-    const result = createUser({
-      name: form.name.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      role: form.role,
-      password: form.password,
-      status: 'active',
-    });
-    if ('error' in result) {
-      setError(result.error);
-      return;
-    }
-    setMessage(`Created ${result.name}.`);
-    closeForm();
   }
 
-  function onDelete(user: CrmUser) {
+  async function onDelete(user: UserRow) {
     if (user.id === currentUser?.id) {
       setError('You cannot delete your own account.');
       return;
     }
     const ok = window.confirm(`Delete ${user.name}? This cannot be undone.`);
     if (!ok) return;
-    const result = deleteUser(user.id);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    if (editingId === user.id) closeForm();
     setError('');
-    setMessage(`Deleted ${user.name}.`);
+    try {
+      await deleteApiUser(user.id);
+      if (editingId === user.id) closeForm();
+      setMessage(`Deleted ${user.name}.`);
+      await loadData();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not delete user.');
+    }
+  }
+
+  function roleDisplay(user: UserRow) {
+    return user.assignedRoleName ?? user.role;
   }
 
   return (
@@ -127,7 +163,7 @@ export function UsersPage() {
       <header className="crm-topbar">
         <div>
           <h1 className="crm-page-title">Users</h1>
-          <p className="crm-page-sub">Staff accounts, roles, and access (admin)</p>
+          <p className="crm-page-sub">Staff accounts and role assignment (admin)</p>
         </div>
         <div className="crm-actions">
           {formOpen ? (
@@ -136,7 +172,12 @@ export function UsersPage() {
               Close form
             </button>
           ) : (
-            <button type="button" className="crm-btn crm-btn-primary" onClick={openCreate}>
+            <button
+              type="button"
+              className="crm-btn crm-btn-primary"
+              onClick={openCreate}
+              disabled={roles.length === 0}
+            >
               <Plus size={16} aria-hidden />
               Create user
             </button>
@@ -144,14 +185,19 @@ export function UsersPage() {
         </div>
       </header>
 
+      {roles.length === 0 && !loading ? (
+        <div className="crm-alert crm-alert-error">
+          No roles in the system. Create roles first under{' '}
+          <Link to="/admin/roles">Roles & permissions</Link>.
+        </div>
+      ) : null}
+
       {message ? <div className="crm-alert crm-alert-success">{message}</div> : null}
       {error ? <div className="crm-alert crm-alert-error">{error}</div> : null}
 
       {formOpen ? (
         <section className="crm-panel crm-user-form-panel">
-          <h2 className="crm-panel-title">
-            {editingId ? 'Edit user' : 'Create user'}
-          </h2>
+          <h2 className="crm-panel-title">{editingId ? 'Edit user' : 'Create user'}</h2>
           <form className="crm-form" onSubmit={onSubmit}>
             <div className="crm-form-grid">
               <div className="crm-field">
@@ -161,6 +207,7 @@ export function UsersPage() {
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  disabled={saving}
                 />
               </div>
               <div className="crm-field">
@@ -171,6 +218,7 @@ export function UsersPage() {
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  disabled={saving}
                 />
               </div>
               <div className="crm-field">
@@ -179,18 +227,22 @@ export function UsersPage() {
                   id="user-phone"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  disabled={saving}
                 />
               </div>
               <div className="crm-field">
                 <label htmlFor="user-role">Role *</label>
                 <select
                   id="user-role"
-                  value={form.role}
-                  onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
+                  required
+                  value={form.roleId}
+                  onChange={(e) => setForm({ ...form, roleId: e.target.value })}
+                  disabled={saving}
                 >
-                  {FORM_ROLES.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
+                  <option value="">Select role…</option>
+                  {roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name} ({r.permissions.length} modules)
                     </option>
                   ))}
                 </select>
@@ -206,6 +258,7 @@ export function UsersPage() {
                   autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  disabled={saving}
                 />
               </div>
               {editingId ? (
@@ -217,9 +270,10 @@ export function UsersPage() {
                     onChange={(e) =>
                       setForm({
                         ...form,
-                        status: e.target.value as CrmUser['status'],
+                        status: e.target.value as UserRow['status'],
                       })
                     }
+                    disabled={saving}
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -228,13 +282,18 @@ export function UsersPage() {
               ) : null}
             </div>
             <div className="crm-user-form-actions">
-              <button type="submit" className="crm-btn crm-btn-primary crm-btn-sm">
-                {editingId ? 'Update' : 'Save'}
+              <button
+                type="submit"
+                className="crm-btn crm-btn-primary crm-btn-sm"
+                disabled={saving}
+              >
+                {saving ? 'Saving…' : editingId ? 'Update' : 'Save'}
               </button>
               <button
                 type="button"
                 className="crm-btn crm-btn-secondary crm-btn-sm"
                 onClick={closeForm}
+                disabled={saving}
               >
                 Cancel
               </button>
@@ -243,55 +302,59 @@ export function UsersPage() {
         </section>
       ) : null}
 
-      <CrmTable stickyHeader>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Status</th>
-            <th>Leads owned</th>
-            <th className={crmTableActionsClass}>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {state.users.map((u) => {
-            const owned = state.leads.filter((l) => l.assignedStaffId === u.id).length;
-            return (
-              <tr key={u.id}>
-                <td>{u.name}</td>
-                <td>{u.email}</td>
-                <td>{roleLabel(u.role)}</td>
-                <td>{u.status}</td>
-                <td>{owned}</td>
-                <td className={crmTableActionsClass}>
-                  <div className="crm-table-icon-actions">
-                    <button
-                      type="button"
-                      className="crm-table-icon-btn"
-                      title="Edit user"
-                      aria-label={`Edit ${u.name}`}
-                      onClick={() => openEdit(u)}
-                    >
-                      <Pencil size={15} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className="crm-table-icon-btn crm-table-icon-btn--danger"
-                      title="Delete user"
-                      aria-label={`Delete ${u.name}`}
-                      disabled={u.id === currentUser?.id}
-                      onClick={() => onDelete(u)}
-                    >
-                      <Trash2 size={15} aria-hidden />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </CrmTable>
+      {loading ? (
+        <p className="crm-page-sub">Loading users…</p>
+      ) : (
+        <CrmTable stickyHeader>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Leads owned</th>
+              <th className={crmTableActionsClass}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((u) => {
+              const owned = state.leads.filter((l) => l.assignedStaffId === u.id).length;
+              return (
+                <tr key={u.id}>
+                  <td>{u.name}</td>
+                  <td>{u.email}</td>
+                  <td>{roleDisplay(u)}</td>
+                  <td>{u.status}</td>
+                  <td>{owned}</td>
+                  <td className={crmTableActionsClass}>
+                    <div className="crm-table-icon-actions">
+                      <button
+                        type="button"
+                        className="crm-table-icon-btn"
+                        title="Edit user"
+                        aria-label={`Edit ${u.name}`}
+                        onClick={() => openEdit(u)}
+                      >
+                        <Pencil size={15} aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        className="crm-table-icon-btn crm-table-icon-btn--danger"
+                        title="Delete user"
+                        aria-label={`Delete ${u.name}`}
+                        onClick={() => onDelete(u)}
+                        disabled={u.id === currentUser?.id}
+                      >
+                        <Trash2 size={15} aria-hidden />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </CrmTable>
+      )}
     </>
   );
 }

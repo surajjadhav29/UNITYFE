@@ -96,7 +96,7 @@ export function LeadFormPage() {
     }
   }
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!/^[6-9]\d{9}$/.test(form.mobile.trim())) {
       setError('Enter a valid 10-digit mobile number.');
@@ -126,7 +126,7 @@ export function LeadFormPage() {
     };
 
     if (isEdit && id) {
-      const result = updateLead(id, payload);
+      const result = await updateLead(id, payload);
       if ('error' in result) {
         setError(result.error);
         return;
@@ -135,7 +135,7 @@ export function LeadFormPage() {
       return;
     }
 
-    const result = createLead(payload);
+    const result = await createLead(payload);
     if ('error' in result) {
       setError(result.error);
       return;

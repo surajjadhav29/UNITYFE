@@ -34,7 +34,7 @@ import {
   isToday,
 } from '../../../utils/followUpDue';
 import { formatLeadBudget, interestedVehicleLabel } from '../../../utils/leadFormat';
-import { downloadCsv, exportLeadsToCsv } from '../../../utils/leadInsights';
+import { downloadLeadsExport } from '../../../api/leadsApi';
 import {
   canBulkActions,
   canCreateLead,
@@ -233,24 +233,36 @@ export function LeadsPage() {
     setSelected((prev) => [...new Set([...prev, ...paged.map((l) => l.id)])]);
   }
 
-  function handleStatusChange(leadId: string, nextStatus: LeadStatus) {
+  async function handleStatusChange(leadId: string, nextStatus: LeadStatus) {
     const lead = visibleLeads.find((l) => l.id === leadId);
     if (!lead || lead.status === nextStatus) return;
     const patch: Parameters<typeof updateLead>[1] = { status: nextStatus };
     if (nextStatus === 'Lost' && !lead.lostReason) patch.lostReason = 'Other';
     if (nextStatus === 'On Hold' && !lead.onHoldReason) patch.onHoldReason = 'Awaiting customer';
-    updateLead(leadId, patch);
+    const r = await updateLead(leadId, patch);
+    if (r && 'error' in r) setBulkMessage(r.error);
   }
 
-  function handlePriorityChange(leadId: string, nextPriority: LeadPriority) {
+  async function handlePriorityChange(leadId: string, nextPriority: LeadPriority) {
     const lead = visibleLeads.find((l) => l.id === leadId);
     if (!lead || lead.priority === nextPriority) return;
-    updateLead(leadId, { priority: nextPriority });
+    const r = await updateLead(leadId, { priority: nextPriority });
+    if (r && 'error' in r) setBulkMessage(r.error);
   }
 
-  function exportCsv() {
-    const csv = exportLeadsToCsv(filtered, (id) => getUserById(id)?.name ?? 'Unassigned');
-    downloadCsv(`drivenext-leads-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+  async function exportCsv() {
+    try {
+      const params: Record<string, string> = {};
+      if (search.trim()) params.q = search.trim();
+      if (tab !== 'all') params.tab = tab;
+      if (appliedFilters.sources.length) params.sources = appliedFilters.sources.join(',');
+      if (appliedFilters.statuses.length) params.statuses = appliedFilters.statuses.join(',');
+      if (appliedFilters.priorities.length) params.priorities = appliedFilters.priorities.join(',');
+      if (appliedFilters.staffIds.length) params.staffIds = appliedFilters.staffIds.join(',');
+      await downloadLeadsExport(params);
+    } catch {
+      setBulkMessage('Export failed. Check that the API is running.');
+    }
   }
 
   const activeFilterCount = countActiveLeadFilters(appliedFilters);
@@ -310,9 +322,9 @@ export function LeadsPage() {
     setModalMode('view');
   }
 
-  function handleDeleteLead(leadId: string, name: string) {
+  async function handleDeleteLead(leadId: string, name: string) {
     if (!window.confirm(`Delete lead “${name}”? This cannot be undone.`)) return;
-    const r = deleteLeads([leadId]);
+    const r = await deleteLeads([leadId]);
     setBulkMessage(r.ok ? 'Lead deleted.' : r.error);
     if (r.ok) {
       setSelected((prev) => prev.filter((id) => id !== leadId));
@@ -320,11 +332,11 @@ export function LeadsPage() {
     }
   }
 
-  function handleBulkDelete() {
+  async function handleBulkDelete() {
     if (!window.confirm(`Delete ${selected.length} selected lead(s)? This cannot be undone.`)) {
       return;
     }
-    const r = deleteLeads(selected);
+    const r = await deleteLeads(selected);
     setBulkMessage(r.ok ? `${selected.length} lead(s) deleted.` : r.error);
     if (r.ok) setSelected([]);
   }
@@ -410,8 +422,8 @@ export function LeadsPage() {
             staffId={bulkStaff}
             onStaffChange={setBulkStaff}
             canDelete={canDelete}
-            onAssign={() => {
-              const r = bulkAssignLeads(selected, bulkStaff);
+            onAssign={async () => {
+              const r = await bulkAssignLeads(selected, bulkStaff);
               const name = staffOptions.find((u) => u.id === bulkStaff)?.name ?? 'staff';
               setBulkMessage(
                 r.ok ? `${selected.length} lead(s) assigned to ${name}.` : r.error,

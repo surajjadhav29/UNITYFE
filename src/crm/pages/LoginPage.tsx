@@ -5,7 +5,7 @@ import '../styles/crm.css';
 import '../styles/crm-polish.css';
 
 export function LoginPage() {
-  const { login, currentUser, resetData } = useCrm();
+  const { login, currentUser, authReady, resetData } = useCrm();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/admin/dashboard';
@@ -13,26 +13,41 @@ export function LoginPage() {
   const [email, setEmail] = useState('admin@unityauto.com');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!authReady) {
+    return (
+      <div className="crm-root crm-login-shell">
+        <p className="crm-login-sub">Loading…</p>
+      </div>
+    );
+  }
 
   if (currentUser) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const result = login(email, password);
-    if (!result.ok) {
-      setError(result.message);
-      return;
+    setError('');
+    setSubmitting(true);
+    try {
+      const result = await login(email, password);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      navigate(from, { replace: true });
+    } finally {
+      setSubmitting(false);
     }
-    navigate(from, { replace: true });
   }
 
   function loadShowcaseData() {
     resetData();
     setError('');
     setEmail('admin@unityauto.com');
-    setPassword('admin123');
+    setPassword('');
   }
 
   return (
@@ -51,6 +66,7 @@ export function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={submitting}
             />
           </div>
           <div className="crm-field">
@@ -62,10 +78,16 @@ export function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              disabled={submitting}
             />
           </div>
-          <button type="submit" className="crm-btn crm-btn-primary" style={{ width: '100%' }}>
-            Sign in
+          <button
+            type="submit"
+            className="crm-btn crm-btn-primary"
+            style={{ width: '100%' }}
+            disabled={submitting}
+          >
+            {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
         <button
@@ -73,12 +95,12 @@ export function LoginPage() {
           className="crm-btn crm-btn-secondary"
           style={{ width: '100%', marginTop: '0.75rem' }}
           onClick={loadShowcaseData}
+          disabled={submitting}
         >
           Load showcase dashboard data
         </button>
         <p className="crm-login-sub" style={{ marginTop: '1.25rem', marginBottom: 0 }}>
-          Showcase admin: <strong>Rohit Sharma</strong> · <strong>admin@unityauto.com</strong> /{' '}
-          admin123
+          API admin: <strong>admin@unityauto.com</strong> (password set in UNITYBE seed)
         </p>
         <p style={{ marginTop: '0.75rem', fontSize: '0.88rem' }}>
           <Link to="/" className="crm-link">
