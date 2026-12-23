@@ -15,6 +15,7 @@ import { AvailableCars } from '../components/AvailableCars/AvailableCars';
 import { BUSINESS } from '../data/business';
 import { useWebsiteStock } from '../hooks/useWebsiteStock';
 import type { BodyType, BudgetRange, FuelType } from '../types/car.types';
+import { bodyTypeExploreTiles } from '../utils/bodyTypeFromStock';
 import { matchesBudget } from '../utils/format';
 import '../styles/home-sections.css';
 import styles from './BuyPage.module.css';
@@ -24,24 +25,6 @@ const QUICK_BUDGET: { value: BudgetRange; label: string; hint: string }[] = [
   { value: '5-10', label: '₹5 – 10L', hint: 'Family favourites' },
   { value: '10-15', label: '₹10 – 15L', hint: 'SUVs & sedans' },
   { value: '15-plus', label: '₹15L+', hint: 'Premium stock' },
-];
-
-const BODY_TILES: { type: BodyType; image: string; blurb: string }[] = [
-  {
-    type: 'Hatchback',
-    image: '/images/cars/swift.jpg',
-    blurb: 'City-friendly, easy to park',
-  },
-  {
-    type: 'Sedan',
-    image: '/images/cars/verna.jpg',
-    blurb: 'Comfort for daily commutes',
-  },
-  {
-    type: 'SUV',
-    image: '/images/cars/creta.jpg',
-    blurb: 'Space for family & highways',
-  },
 ];
 
 const BUY_STEPS = [
@@ -151,6 +134,7 @@ export function BuyPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const stock = useWebsiteStock();
+  const bodyTiles = useMemo(() => bodyTypeExploreTiles(stock, 'buy'), [stock]);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
 
@@ -405,13 +389,13 @@ export function BuyPage() {
             </div>
           </div>
           <div className={styles.styleTiles}>
-            {BODY_TILES.map((tile) => (
+            {bodyTiles.map((tile) => (
               <Link
                 key={tile.type}
                 to={`/buy?type=${encodeURIComponent(tile.type)}#available-cars`}
                 className={styles.styleTile}
               >
-                <img src={tile.image} alt="" loading="lazy" />
+                {tile.image ? <img src={tile.image} alt="" loading="lazy" /> : null}
                 <div className={styles.styleTileCopy}>
                   <strong>{tile.type}</strong>
                   <span>

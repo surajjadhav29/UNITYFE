@@ -1,4 +1,4 @@
-import { CARS } from '../../data/cars';
+import type { Car } from '../../types/car.types';
 import type {
   Appointment,
   Booking,
@@ -131,21 +131,30 @@ export function createRichDemoSeed(): CrmPersistedState {
     { brand: 'Maruti', model: 'Swift VXI', year: 2020, price: 595000, km: 31800, fuel: 'Petrol' as const },
   ];
 
-  const vehicles: StockVehicle[] = [];
-  const baseCars = [...CARS];
-  while (baseCars.length < 36) {
-    const m = extraModels[baseCars.length % extraModels.length];
-    baseCars.push({
-      ...CARS[baseCars.length % CARS.length],
-      id: `demo-veh-${baseCars.length}`,
+  function syntheticDemoCar(index: number): Car {
+    const m = extraModels[index % extraModels.length];
+    const transmissions: Car['transmission'][] = ['Manual', 'Automatic'];
+    const bodyTypes: Car['bodyType'][] = ['Hatchback', 'Sedan', 'SUV'];
+    return {
+      id: `demo-veh-${index}`,
       brand: m.brand,
       model: m.model,
       year: m.year,
-      price: m.price,
-      kilometres: m.km,
+      kilometres: m.km + (index % 5) * 1200,
       fuelType: m.fuel,
-    });
+      transmission: transmissions[index % transmissions.length],
+      price: m.price + (index % 7) * 5000,
+      location: 'Pune',
+      bodyType: bodyTypes[index % bodyTypes.length],
+      image: '',
+      color: index % 2 ? 'White' : 'Silver',
+      owners: 1 + (index % 2),
+      description: 'Synthetic CRM demo vehicle — not website inventory.',
+    };
   }
+
+  const vehicles: StockVehicle[] = [];
+  const baseCars = Array.from({ length: 36 }, (_, index) => syntheticDemoCar(index));
   for (let idx = 0; idx < 36; idx++) {
     const car = baseCars[idx];
     const availability = idx < 24 ? 'Available' : idx < 32 ? 'Reserved' : 'Sold';

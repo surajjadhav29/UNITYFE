@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { usePublicCarsSearch } from '../../hooks/usePublicCarsSearch';
 import { useWebsiteStock } from '../../hooks/useWebsiteStock';
 import type {
   BudgetRange,
@@ -95,10 +96,12 @@ export function AvailableCars({
     categoryFromParam(typeParam),
   );
   const [sort, setSort] = useState<PriceSort>(sortFromUrl);
-  const stock = useWebsiteStock();
 
   const isBuyLayout = layout === 'buy';
   const isBrowse = limit === undefined;
+  const homeStock = useWebsiteStock();
+  const { cars: apiCars, loading: apiLoading } = usePublicCarsSearch({ enabled: isBrowse });
+  const stock = isBrowse ? apiCars : homeStock;
 
   useEffect(() => {
     setCategory(categoryFromParam(searchParams.get('type')));
@@ -107,6 +110,10 @@ export function AvailableCars({
   }, [searchParams]);
 
   const cars = useMemo(() => {
+    if (isBrowse) {
+      return typeof limit === 'number' ? stock.slice(0, limit) : stock;
+    }
+
     const query = initialQuery.trim().toLowerCase();
 
     const filtered = stock.filter((car) => {
@@ -164,6 +171,7 @@ export function AvailableCars({
     sort,
     stock,
     transmissionParam,
+    isBrowse,
   ]);
 
   function budgetHref(next: BudgetRange): string {
@@ -287,6 +295,12 @@ export function AvailableCars({
               </select>
             </div>
           </div>
+        ) : null}
+
+        {apiLoading && isBrowse ? (
+          <p className={styles.resultCount} role="status">
+            Loading stock…
+          </p>
         ) : null}
 
         {cars.length > 0 ? (

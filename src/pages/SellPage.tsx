@@ -21,7 +21,7 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { BUSINESS } from '../data/business';
-import { CARS } from '../data/cars';
+import { useWebsiteStock } from '../hooks/useWebsiteStock';
 import { HomeHooterBackdrop } from '../components/home/HomeHooterBackdrop';
 import '../styles/home-sections.css';
 import '../styles/home-hooter-backdrop.css';
@@ -174,6 +174,7 @@ function useReveal(threshold = 0.12) {
 }
 
 export function SellPage() {
+  const stock = useWebsiteStock();
   const stepsReveal = useReveal();
   const moreReveal = useReveal();
   const [showForm, setShowForm] = useState(false);
@@ -181,8 +182,8 @@ export function SellPage() {
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
 
   const catalogBrands = useMemo(
-    () => [...new Set(CARS.map((car) => car.brand))].sort(),
-    [],
+    () => [...new Set(stock.map((car) => car.brand))].sort(),
+    [stock],
   );
 
   function onDetailSubmit(event: FormEvent<HTMLFormElement>) {

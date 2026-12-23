@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { fetchPublicCarById, mapPublicApiCarToWebsiteCar } from '../api/publicCarsApi';
 import { CarDetailsArticles } from '../features/car-details/components/CarDetailsArticles';
 import { CarDetailsGallery } from '../features/car-details/components/CarDetailsGallery';
 import { CarDetailsInterestAside } from '../features/car-details/components/CarDetailsInterestAside';
@@ -8,6 +9,7 @@ import { CarDetailsMetaHeader } from '../features/car-details/components/CarDeta
 import { CarDetailsNotFound } from '../features/car-details/components/CarDetailsNotFound';
 import { CarDetailsSimilar } from '../features/car-details/components/CarDetailsSimilar';
 import { useWebsiteStock } from '../hooks/useWebsiteStock';
+import type { Car } from '../types/car.types';
 import { formatINR } from '../utils/format';
 import { carBreadcrumbJsonLd } from '../seo/breadcrumbJsonLd';
 import { jsonLdGraph } from '../seo/jsonLdGraph';
@@ -18,7 +20,27 @@ import styles from './CarDetailsPage.module.css';
 export function CarDetailsPage() {
   const { id } = useParams();
   const stock = useWebsiteStock();
-  const car = stock.find((item) => item.id === id);
+  const [car, setCar] = useState<Car | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!id) {
+      setCar(null);
+      return;
+    }
+    let cancelled = false;
+    setCar(undefined);
+    void fetchPublicCarById(id)
+      .then((row) => {
+        if (cancelled) return;
+        setCar(row ? mapPublicApiCarToWebsiteCar(row) : null);
+      })
+      .catch(() => {
+        if (!cancelled) setCar(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   const title = car ? `${car.year} ${car.brand} ${car.model}` : '';
   const metaDescription = car
@@ -53,6 +75,16 @@ export function CarDetailsPage() {
     ogImage: car?.image,
     jsonLd,
   });
+
+  if (car === undefined) {
+    return (
+      <section className={styles.section}>
+        <div className="container">
+          <p className={styles.back}>Loading vehicle…</p>
+        </div>
+      </section>
+    );
+  }
 
   if (!car) {
     return <CarDetailsNotFound />;

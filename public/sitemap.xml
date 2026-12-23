@@ -21,35 +21,7 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>/cars/maruti-swift-2019</loc>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>/cars/hyundai-i20-2020</loc>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>/cars/honda-city-2018</loc>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>/cars/hyundai-verna-2021</loc>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>/cars/hyundai-creta-2020</loc>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>/cars/kia-seltos-2022</loc>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>/cars/tata-nexon-2021</loc>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>/cars/toyota-innova-2017</loc>
+    <loc>/cars/skoda-slavia-2022</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
@@ -57,7 +29,35 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>/cars/skoda-slavia-2022</loc>
+    <loc>/cars/toyota-innova-2017</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>/cars/tata-nexon-2021</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>/cars/kia-seltos-2022</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>/cars/hyundai-creta-2020</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>/cars/hyundai-verna-2021</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>/cars/honda-city-2018</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>/cars/hyundai-i20-2020</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>/cars/maruti-swift-2019</loc>
     <changefreq>weekly</changefreq>
   </url>
 </urlset>

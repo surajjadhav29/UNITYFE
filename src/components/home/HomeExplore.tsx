@@ -1,28 +1,13 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useWebsiteStock } from '../../hooks/useWebsiteStock';
 import { BUSINESS } from '../../data/business';
+import { bodyTypeExploreTiles } from '../../utils/bodyTypeFromStock';
 import styles from './HomeExplore.module.css';
-
-const BODY = [
-  {
-    type: 'Hatchback',
-    blurb: 'City-friendly daily drivers',
-    image: '/images/cars/swift.jpg',
-  },
-  {
-    type: 'Sedan',
-    blurb: 'Comfort for longer Pune runs',
-    image: '/images/cars/city.jpg',
-  },
-  {
-    type: 'SUV',
-    blurb: 'Space for family & weekend trips',
-    image: '/images/cars/creta.jpg',
-  },
-] as const;
 
 export function HomeExplore() {
   const stock = useWebsiteStock();
+  const bodyCards = useMemo(() => bodyTypeExploreTiles(stock, 'home'), [stock]);
   const brands = [...new Set(stock.map((c) => c.brand))].sort().slice(0, 8);
 
   return (
@@ -34,13 +19,13 @@ export function HomeExplore() {
         </div>
 
         <div className={styles.bodyGrid}>
-          {BODY.map((item) => (
+          {bodyCards.map((item) => (
             <Link
               key={item.type}
-              to={`/cars?q=${encodeURIComponent(item.type)}`}
+              to={`/cars?type=${encodeURIComponent(item.type)}`}
               className={styles.bodyCard}
             >
-              <img src={item.image} alt="" />
+              {item.image ? <img src={item.image} alt="" loading="lazy" /> : null}
               <div className={styles.bodyCopy}>
                 <strong>{item.type}</strong>
                 <span>{item.blurb}</span>

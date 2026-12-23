@@ -30,7 +30,7 @@ export function VehiclesPage() {
   }, [state.vehicles, search, availability]);
 
   function toggleWebsite(id: string, show: boolean) {
-    updateVehicle(id, { showOnWebsite: show });
+    void updateVehicle(id, { showOnWebsite: show });
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useCrm } from '../context/CrmContext';
 import type { FuelType, Transmission, VehicleAvailability } from '../types/crm.types';
@@ -11,10 +11,12 @@ export function VehicleFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const { state, createVehicle, updateVehicle, currentUser } = useCrm();
+  const { state, createVehicle, updateVehicle, currentUser, carsLoading, refreshCars } = useCrm();
 
   const existing = id ? state.vehicles.find((v) => v.id === id) : undefined;
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [pendingImageFiles, setPendingImageFiles] = useState<File[]>([]);
 
   const [form, setForm] = useState({
     registrationNumber: existing?.registrationNumber ?? '',
@@ -28,21 +30,40 @@ export function VehicleFormPage() {
     color: existing?.color ?? '',
     purchasePrice: existing?.purchasePrice?.toString() ?? '',
     sellingPrice: existing?.sellingPrice?.toString() ?? '',
-    image: existing?.image ?? '/images/cars/swift.jpg',
+    image: existing?.image ?? '',
+    gallery: existing?.gallery ?? [],
     description: existing?.description ?? '',
     availability: (existing?.availability ?? 'Available') as VehicleAvailability,
     showOnWebsite: existing?.showOnWebsite ?? true,
   });
 
+  useEffect(() => {
+    if (isEdit && id && !existing && !carsLoading) {
+      void refreshCars();
+    }
+  }, [isEdit, id, existing, carsLoading, refreshCars]);
+
   if (!currentUser) return null;
+  if (isEdit && id && !existing && carsLoading) {
+    return <p className="crm-page-sub">Loading vehicle…</p>;
+  }
   if (isEdit && !existing) return <Navigate to="/admin/vehicles" replace />;
 
-  function onSubmit(event: FormEvent) {
+  function onImageFilesSelected(event: ChangeEvent<HTMLInputElement>) {
+    const fileList = event.target.files;
+    if (!fileList?.length) return;
+    setPendingImageFiles((prev) => [...prev, ...Array.from(fileList)]);
+    event.target.value = '';
+  }
+
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!form.brand.trim() || !form.model.trim() || !form.sellingPrice) {
       setError('Brand, model, and selling price are required.');
       return;
     }
+    setSubmitting(true);
+    setError('');
     const payload = {
       registrationNumber: form.registrationNumber.trim() || undefined,
       brand: form.brand.trim(),
@@ -55,19 +76,26 @@ export function VehicleFormPage() {
       color: form.color.trim() || '—',
       purchasePrice: form.purchasePrice ? Number(form.purchasePrice) : undefined,
       sellingPrice: Number(form.sellingPrice),
-      image: form.image.trim(),
+      image: form.image.trim() || '',
+      gallery: form.gallery ?? [],
       description: form.description.trim(),
       availability: form.availability,
       showOnWebsite: form.showOnWebsite,
     };
 
-    if (isEdit && id) {
-      updateVehicle(id, payload);
+    try {
+      if (isEdit && id) {
+        await updateVehicle(id, payload, pendingImageFiles);
+      } else {
+        await createVehicle(payload, pendingImageFiles);
+      }
+      setPendingImageFiles([]);
       navigate('/admin/vehicles');
-      return;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Save failed.');
+    } finally {
+      setSubmitting(false);
     }
-    createVehicle(payload);
-    navigate('/admin/vehicles');
   }
 
   return (
@@ -198,8 +226,24 @@ export function VehicleFormPage() {
             />
           </div>
           <div className="crm-field span2">
+            <label>Images (upload on save)</label>
+            <input type="file" accept="image/*" multiple onChange={onImageFilesSelected} />
+            <p className="crm-field-hint">
+              {pendingImageFiles.length
+                ? `${pendingImageFiles.length} file(s) queued — included in create/update FormData.`
+                : 'Optional. New files are pushed to Git when you save (if GIT_TOKEN is set on the API).'}
+            </p>
+          </div>
+          <div className="crm-field span2">
             <label>Image URL</label>
             <input value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
+            {form.image.startsWith('http') ? (
+              <img
+                src={form.image}
+                alt="Vehicle preview"
+                style={{ maxWidth: 200, marginTop: 8, display: 'block' }}
+              />
+            ) : null}
           </div>
           <div className="crm-field span2">
             <label>Description</label>
@@ -219,8 +263,8 @@ export function VehicleFormPage() {
             </label>
           </div>
         </div>
-        <button type="submit" className="crm-btn crm-btn-primary">
-          {isEdit ? 'Save vehicle' : 'Add to stock'}
+        <button type="submit" className="crm-btn crm-btn-primary" disabled={submitting}>
+          {submitting ? 'Saving…' : isEdit ? 'Save vehicle' : 'Add to stock'}
         </button>
       </form>
     </>

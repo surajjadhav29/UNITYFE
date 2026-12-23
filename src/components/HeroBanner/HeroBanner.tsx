@@ -26,7 +26,7 @@ interface FeaturedPick {
 }
 
 function featuredFromStock(stock: Car[]): FeaturedPick[] {
-  if (stock.length === 0) return FALLBACK_PICKS;
+  if (stock.length === 0) return [];
   return stock.slice(0, 4).map((car) => ({
     id: car.id,
     image: car.image,
@@ -36,33 +36,6 @@ function featuredFromStock(stock: Car[]): FeaturedPick[] {
     href: `/cars/${car.id}`,
   }));
 }
-
-const FALLBACK_PICKS: FeaturedPick[] = [
-  {
-    id: 'creta',
-    image: '/images/cars/creta.jpg',
-    title: '2020 Hyundai Creta',
-    shortTitle: 'Creta',
-    meta: 'Petrol · Automatic',
-    href: '/cars',
-  },
-  {
-    id: 'verna',
-    image: '/images/cars/verna.jpg',
-    title: '2021 Hyundai Verna',
-    shortTitle: 'Verna',
-    meta: 'Petrol · Automatic',
-    href: '/cars',
-  },
-  {
-    id: 'swift',
-    image: '/images/cars/swift.jpg',
-    title: '2019 Maruti Swift',
-    shortTitle: 'Swift',
-    meta: 'Petrol · Manual',
-    href: '/cars',
-  },
-];
 
 export function HeroBanner() {
   const stock = useWebsiteStock();
@@ -94,6 +67,7 @@ export function HeroBanner() {
   }, [picks[0]?.image]);
 
   useEffect(() => {
+    if (picks.length < 2) return;
     const step = 50;
     const tick = window.setInterval(() => {
       setProgress((p) => {
@@ -197,8 +171,17 @@ export function HeroBanner() {
         </div>
 
         <div className={styles.showcase} aria-live="polite">
+          {picks.length === 0 ? (
+            <p className={styles.featureMeta} role="status">
+              Stock loading — browse{' '}
+              <Link to="/cars" className={styles.featureLink}>
+                all listings
+              </Link>
+              .
+            </p>
+          ) : null}
           <div className={styles.frameGlow} aria-hidden />
-          <article className={styles.featureCard}>
+          <article className={styles.featureCard} hidden={picks.length === 0}>
             <div className={styles.featureFrame}>
               <span className={styles.featureNotch} aria-hidden />
               <div className={styles.progressTrack} aria-hidden>
@@ -222,9 +205,9 @@ export function HeroBanner() {
               </div>
               <div className={styles.featureBody}>
                 <p className={styles.featureLabel}>On the yard today</p>
-                <h2 className={styles.featureTitle}>{active.title}</h2>
-              <p className={styles.featureMeta}>{active.meta}</p>
-              <Link to={active.href} className={styles.featureLink}>
+                <h2 className={styles.featureTitle}>{active?.title ?? ''}</h2>
+              <p className={styles.featureMeta}>{active?.meta ?? ''}</p>
+              <Link to={active?.href ?? '/cars'} className={styles.featureLink}>
                   View this car
                   <ArrowUpRight size={18} aria-hidden />
                 </Link>

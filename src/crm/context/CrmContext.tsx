@@ -43,6 +43,8 @@ import {
   isTeamLead,
 } from '../utils/permissions';
 import { useApiLeadsState } from '../hooks/useApiLeadsState';
+import { useApiCarsState } from '../hooks/useApiCarsState';
+import type { CarFormPayload } from '../api/carsApi';
 
 type LeadInput = Omit<
   Lead,
@@ -103,8 +105,14 @@ interface CrmContextValue {
   ) => Promise<void>;
   completeFollowUp: (followUpId: string, outcome: string) => void;
   logContact: (input: LogContactInput) => Promise<{ ok: true } | { ok: false; error: string }>;
-  createVehicle: (input: VehicleInput) => StockVehicle;
-  updateVehicle: (id: string, patch: Partial<VehicleInput>) => StockVehicle | null;
+  createVehicle: (input: VehicleInput, imageFiles?: File[]) => Promise<StockVehicle>;
+  updateVehicle: (
+    id: string,
+    patch: Partial<VehicleInput>,
+    imageFiles?: File[],
+  ) => Promise<StockVehicle | null>;
+  refreshCars: () => Promise<void>;
+  carsLoading: boolean;
   createUser: (input: UserInput) => CrmUser | { error: string };
   updateUser: (id: string, patch: Partial<UserInput>) => CrmUser | { error: string };
   deleteUser: (id: string) => { ok: true } | { ok: false; error: string };
@@ -202,6 +210,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
 
   const currentUser = apiUser;
   const apiLeadsState = useApiLeadsState(apiUser);
+  const apiCarsState = useApiCarsState(apiUser);
 
   const visibleLeads = useMemo(
     () =>
@@ -221,8 +230,9 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         apiLeadsState.enabled && apiLeadsState.teamUsers.length > 0
           ? apiLeadsState.teamUsers
           : state.users,
+      vehicles: apiCarsState.enabled ? apiCarsState.apiVehicles : state.vehicles,
     }),
-    [state, apiLeadsState],
+    [state, apiLeadsState, apiCarsState],
   );
 
   const visibleAppointments = useMemo(() => {
@@ -760,9 +770,30 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     [apiLeadsState, currentUser, getUserById, persist, state],
   );
 
+  const vehicleToCarForm = useCallback((input: VehicleInput): CarFormPayload => {
+    return {
+      brand: input.brand,
+      model: input.model,
+      year: input.year,
+      kilometres: input.kilometres,
+      fuelType: input.fuelType,
+      transmission: input.transmission,
+      color: input.color,
+      sellingPrice: input.sellingPrice,
+      description: input.description,
+      availability: input.availability,
+      showOnWebsite: input.showOnWebsite,
+      image: input.image ?? '',
+      gallery: input.gallery ?? [],
+    };
+  }, []);
+
   const createVehicle = useCallback(
-    (input: VehicleInput): StockVehicle => {
+    async (input: VehicleInput, imageFiles: File[] = []): Promise<StockVehicle> => {
       if (!currentUser) throw new Error('Not signed in');
+      if (apiCarsState.enabled) {
+        return apiCarsState.createVehicle(vehicleToCarForm(input), imageFiles);
+      }
       const now = new Date().toISOString();
       const vehicle: StockVehicle = {
         ...input,
@@ -782,14 +813,22 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       });
       return vehicle;
     },
-    [currentUser, persist, state],
+    [apiCarsState, currentUser, persist, state, vehicleToCarForm],
   );
 
   const updateVehicle = useCallback(
-    (id: string, patch: Partial<VehicleInput>): StockVehicle | null => {
+    async (
+      id: string,
+      patch: Partial<VehicleInput>,
+      imageFiles: File[] = [],
+    ): Promise<StockVehicle | null> => {
       if (!currentUser) return null;
-      const existing = state.vehicles.find((v) => v.id === id);
+      const existing = mergedState.vehicles.find((v) => v.id === id);
       if (!existing) return null;
+      if (apiCarsState.enabled) {
+        const merged = { ...existing, ...patch };
+        return apiCarsState.updateVehicle(id, vehicleToCarForm(merged), imageFiles);
+      }
       const now = new Date().toISOString();
       const updated = { ...existing, ...patch, id, updatedAt: now };
       persist({
@@ -804,7 +843,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       });
       return updated;
     },
-    [currentUser, persist, state],
+    [apiCarsState, currentUser, mergedState.vehicles, persist, state, vehicleToCarForm],
   );
 
   const createUser = useCallback(
@@ -1229,6 +1268,8 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       leadsLoading: apiLeadsState.leadsLoading,
       refreshLeads: apiLeadsState.refreshLeads,
       hydrateLead: apiLeadsState.hydrateLead,
+      carsLoading: apiCarsState.carsLoading,
+      refreshCars: apiCarsState.refreshCars,
       login,
       logout,
       resetData,
@@ -1263,6 +1304,8 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       visibleLeads,
       apiLeadsState.leadsLoading,
       apiLeadsState.refreshLeads,
+      apiCarsState.carsLoading,
+      apiCarsState.refreshCars,
       visibleAppointments,
       visibleBookings,
       login,
