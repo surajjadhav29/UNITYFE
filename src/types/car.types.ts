@@ -21,7 +21,10 @@ export interface Car {
   price: number;
   location: string;
   bodyType: BodyType;
+  /** Cover photo — same as `images[0]`. */
   image: string;
+  /** All gallery photos for detail view. */
+  images: string[];
   color: string;
   owners: number;
   description: string;

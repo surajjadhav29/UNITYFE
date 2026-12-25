@@ -8,6 +8,7 @@ import {
   updateCar as updateApiCar,
   type CarFormPayload,
 } from '../api/carsApi';
+import { invalidateWebsiteStockCache } from '../../hooks/useWebsiteStock';
 import type { CrmUser, StockVehicle } from '../types/crm.types';
 
 function upsertVehicle(list: StockVehicle[], vehicle: StockVehicle): StockVehicle[] {
@@ -54,6 +55,7 @@ export function useApiCarsState(apiUser: CrmUser | null) {
       const res = await createApiCar(payload, imageFiles);
       const vehicle = mapApiCarToStockVehicle(res.car);
       setApiVehicles((prev) => upsertVehicle(prev, vehicle));
+      invalidateWebsiteStockCache();
       return vehicle;
     },
     [],
@@ -64,6 +66,7 @@ export function useApiCarsState(apiUser: CrmUser | null) {
       const res = await updateApiCar(id, payload, imageFiles);
       const vehicle = mapApiCarToStockVehicle(res.car);
       setApiVehicles((prev) => upsertVehicle(prev, vehicle));
+      invalidateWebsiteStockCache();
       return vehicle;
     },
     [],
@@ -72,6 +75,7 @@ export function useApiCarsState(apiUser: CrmUser | null) {
   const deleteVehicle = useCallback(async (id: string) => {
     await deleteApiCar(id);
     setApiVehicles((prev) => prev.filter((v) => v.id !== id));
+    invalidateWebsiteStockCache();
   }, []);
 
   return {

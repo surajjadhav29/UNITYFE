@@ -122,7 +122,11 @@ export interface StockVehicle {
   otherExpenses?: number;
   sellingPrice: number;
   minSellingPrice?: number;
+  /** Canonical image list (first = cover). */
+  images: string[];
+  /** Cover image URL — mirrors `images[0]`. */
   image: string;
+  /** @deprecated Use `images.slice(1)`; kept for older local/demo data. */
   gallery?: string[];
   description: string;
   inspectionNotes?: string;

@@ -76,6 +76,7 @@ export function mapPublicApiCarToWebsiteCar(api: ApiPublicCar, locationFallback 
     location: meta?.location ?? locationFallback,
     bodyType: meta?.bodyType ?? inferBodyType(brand, model),
     image: images[0] ?? '',
+    images,
     color: api.color,
     owners: meta?.owners ?? 1,
     description: api.description ?? '',
@@ -123,7 +124,7 @@ export async function fetchPublicCars(query: PublicCarsQuery = {}): Promise<ApiP
 
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, { cache: 'no-store' });
   } catch {
     return [];
   }
@@ -139,7 +140,7 @@ export async function fetchPublicCarById(id: string): Promise<ApiPublicCar | nul
   const url = `${apiBase()}/api/public/cars/${encodeURIComponent(id)}`;
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, { cache: 'no-store' });
   } catch {
     return null;
   }

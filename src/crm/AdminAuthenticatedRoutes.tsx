@@ -16,6 +16,7 @@ import { ImportLeadsPage } from './pages/ImportLeadsPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
 import { BookingsPage } from './pages/BookingsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ContactSubmissionsPage } from './pages/ContactSubmissionsPage';
 
 /** Loaded only after login — keeps the public login route fast. */
 export function AdminAuthenticatedRoutes() {
@@ -41,6 +42,7 @@ export function AdminAuthenticatedRoutes() {
         <Route path="vehicles/new" element={<VehicleFormPage />} />
         <Route path="vehicles/:id/edit" element={<VehicleFormPage />} />
         <Route path="bookings" element={<BookingsPage />} />
+        <Route path="contact-us" element={<ContactSubmissionsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route
           path="reports"

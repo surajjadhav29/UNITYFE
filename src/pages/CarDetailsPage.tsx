@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { fetchPublicCarById, mapPublicApiCarToWebsiteCar } from '../api/publicCarsApi';
 import { CarDetailsArticles } from '../features/car-details/components/CarDetailsArticles';
@@ -8,7 +8,7 @@ import { CarDetailsInterestAside } from '../features/car-details/components/CarD
 import { CarDetailsMetaHeader } from '../features/car-details/components/CarDetailsMetaHeader';
 import { CarDetailsNotFound } from '../features/car-details/components/CarDetailsNotFound';
 import { CarDetailsSimilar } from '../features/car-details/components/CarDetailsSimilar';
-import { useWebsiteStock } from '../hooks/useWebsiteStock';
+import { useWebsiteStock, useWebsiteStockInvalidation } from '../hooks/useWebsiteStock';
 import type { Car } from '../types/car.types';
 import { formatINR } from '../utils/format';
 import { carBreadcrumbJsonLd } from '../seo/breadcrumbJsonLd';
@@ -22,25 +22,22 @@ export function CarDetailsPage() {
   const stock = useWebsiteStock();
   const [car, setCar] = useState<Car | null | undefined>(undefined);
 
-  useEffect(() => {
+  const loadCar = useCallback(() => {
     if (!id) {
       setCar(null);
       return;
     }
-    let cancelled = false;
     setCar(undefined);
     void fetchPublicCarById(id)
-      .then((row) => {
-        if (cancelled) return;
-        setCar(row ? mapPublicApiCarToWebsiteCar(row) : null);
-      })
-      .catch(() => {
-        if (!cancelled) setCar(null);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((row) => setCar(row ? mapPublicApiCarToWebsiteCar(row) : null))
+      .catch(() => setCar(null));
   }, [id]);
+
+  useEffect(() => {
+    loadCar();
+  }, [loadCar]);
+
+  useWebsiteStockInvalidation(loadCar);
 
   const title = car ? `${car.year} ${car.brand} ${car.model}` : '';
   const metaDescription = car
@@ -54,6 +51,7 @@ export function CarDetailsPage() {
         name: title,
         description: car.description,
         image: car.image,
+        images: car.images,
         priceInr: car.price,
         path: `/cars/${car.id}`,
         brand: car.brand,

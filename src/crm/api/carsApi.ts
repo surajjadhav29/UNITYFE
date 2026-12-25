@@ -1,3 +1,4 @@
+import { invalidateWebsiteStockCache } from '../../hooks/useWebsiteStock';
 import { API_BASE_URL } from './config';
 import { loadAuthToken } from '../storage/authToken';
 import { ApiError } from './client';
@@ -80,8 +81,19 @@ function mapStatusToAvailability(status: string): VehicleAvailability {
   return 'Available';
 }
 
+export function collectStockImageUrls(input: {
+  images?: string[];
+  image?: string;
+  gallery?: string[];
+}): string[] {
+  if (input.images?.length) {
+    return input.images.map((url) => url.trim()).filter(Boolean);
+  }
+  return [input.image ?? '', ...(input.gallery ?? [])].map((url) => url.trim()).filter(Boolean);
+}
+
 export function mapApiCarToStockVehicle(api: ApiCarRecord): StockVehicle {
-  const images = api.images ?? [];
+  const images = (api.images ?? []).map((url) => url.trim()).filter(Boolean);
   const fuel = mapFuel(api.fuelType);
   const transmission = mapTransmission(api.transmission);
   return {
@@ -94,6 +106,7 @@ export function mapApiCarToStockVehicle(api: ApiCarRecord): StockVehicle {
     transmission,
     color: api.color,
     sellingPrice: api.price,
+    images,
     image: images[0] ?? '',
     gallery: images.length > 1 ? images.slice(1) : [],
     description: api.description ?? '',
@@ -116,8 +129,7 @@ export type CarFormPayload = {
   description: string;
   availability: VehicleAvailability;
   showOnWebsite: boolean;
-  image?: string;
-  gallery?: string[];
+  images: string[];
 };
 
 function availabilityToStatus(availability: VehicleAvailability): string {
@@ -126,34 +138,20 @@ function availabilityToStatus(availability: VehicleAvailability): string {
   return 'available';
 }
 
-function normalizeImageFields(payload: CarFormPayload): CarFormPayload & {
-  image: string;
-  gallery: string[];
-} {
-  const gallery = (payload.gallery ?? []).map((url) => url.trim()).filter(Boolean);
-  return {
-    ...payload,
-    image: (payload.image ?? '').trim(),
-    gallery,
-  };
-}
-
 function buildCarFormData(payload: CarFormPayload, imageFiles: File[]): FormData {
-  const normalized = normalizeImageFields(payload);
+  const imageUrls = collectStockImageUrls(payload);
   const form = new FormData();
-  form.append('make', normalized.brand.trim());
-  form.append('model', normalized.model.trim());
-  form.append('year', String(normalized.year));
-  form.append('mileage', String(normalized.kilometres));
-  form.append('price', String(normalized.sellingPrice));
-  form.append('fuelType', normalized.fuelType.toLowerCase());
-  form.append('transmission', normalized.transmission.toLowerCase());
-  form.append('color', normalized.color.trim() || '—');
-  form.append('description', normalized.description ?? '');
-  form.append('status', availabilityToStatus(normalized.availability));
-  form.append('showOnWebsite', normalized.showOnWebsite ? 'true' : 'false');
-
-  const imageUrls = [normalized.image, ...normalized.gallery].filter(Boolean);
+  form.append('make', payload.brand.trim());
+  form.append('model', payload.model.trim());
+  form.append('year', String(payload.year));
+  form.append('mileage', String(payload.kilometres));
+  form.append('price', String(payload.sellingPrice));
+  form.append('fuelType', payload.fuelType.toLowerCase());
+  form.append('transmission', payload.transmission.toLowerCase());
+  form.append('color', payload.color.trim() || '—');
+  form.append('description', payload.description ?? '');
+  form.append('status', availabilityToStatus(payload.availability));
+  form.append('showOnWebsite', payload.showOnWebsite ? 'true' : 'false');
 
   if (imageUrls.length) {
     form.append('images', JSON.stringify(imageUrls));
@@ -183,7 +181,13 @@ export async function createCar(
   imageFiles: File[] = [],
 ): Promise<CarDetailResponse> {
   const form = buildCarFormData(payload, imageFiles);
-  return carsFetch<CarDetailResponse>('/api/cars', { method: 'POST', body: form, headers: authHeaders() });
+  const res = await carsFetch<CarDetailResponse>('/api/cars', {
+    method: 'POST',
+    body: form,
+    headers: authHeaders(),
+  });
+  invalidateWebsiteStockCache();
+  return res;
 }
 
 export async function updateCar(
@@ -203,25 +207,33 @@ export async function updateCar(
     description: payload.description ?? '',
     availability: payload.availability ?? 'Available',
     showOnWebsite: payload.showOnWebsite ?? false,
-    image: payload.image ?? '',
-    gallery: payload.gallery ?? [],
+    images: payload.images ?? collectStockImageUrls(payload),
   };
   const form = buildCarFormData(full, imageFiles);
-  return carsFetch<CarDetailResponse>(`/api/cars/${encodeURIComponent(id)}`, {
+  const res = await carsFetch<CarDetailResponse>(`/api/cars/${encodeURIComponent(id)}`, {
     method: 'PUT',
     body: form,
     headers: authHeaders(),
   });
+  invalidateWebsiteStockCache();
+  return res;
 }
 
 export async function deleteCar(id: string): Promise<{ ok: boolean; message?: string }> {
-  return carsFetch(`/api/cars/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const res = await carsFetch<{ ok: boolean; message?: string }>(
+    `/api/cars/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
+  invalidateWebsiteStockCache();
+  return res;
 }
 
 export async function toggleCarWebsite(id: string): Promise<CarDetailResponse> {
-  return carsFetch<CarDetailResponse>(`/api/cars/${encodeURIComponent(id)}/toggle-website`, {
+  const res = await carsFetch<CarDetailResponse>(`/api/cars/${encodeURIComponent(id)}/toggle-website`, {
     method: 'PATCH',
   });
+  invalidateWebsiteStockCache();
+  return res;
 }
 
 export async function uploadCarImages(files: File[]): Promise<string[]> {

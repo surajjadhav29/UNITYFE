@@ -17,6 +17,7 @@ export const CRM_MODULES: CrmModuleDef[] = [
   { key: 'analysis', label: 'Analysis' },
   { key: 'users', label: 'Users' },
   { key: 'team', label: 'Team' },
+  { key: 'contact_us', label: 'Contact Us' },
 ];
 
 export const ALL_MODULE_KEYS = CRM_MODULES.map((m) => m.key);

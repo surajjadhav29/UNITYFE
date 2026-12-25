@@ -21,6 +21,7 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { BUSINESS } from '../data/business';
+import { submitPublicSellLead } from '../api/publicLeadsApi';
 import { useWebsiteStock } from '../hooks/useWebsiteStock';
 import { HomeHooterBackdrop } from '../components/home/HomeHooterBackdrop';
 import '../styles/home-sections.css';
@@ -179,6 +180,8 @@ export function SellPage() {
   const moreReveal = useReveal();
   const [showForm, setShowForm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
 
   const catalogBrands = useMemo(
@@ -186,9 +189,28 @@ export function SellPage() {
     [stock],
   );
 
-  function onDetailSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onDetailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setFormError('');
+    setSubmitting(true);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const result = await submitPublicSellLead({
+      name: String(data.get('name') ?? '').trim(),
+      phone: String(data.get('phone') ?? '').trim(),
+      brand: String(data.get('brand') ?? '').trim(),
+      year: String(data.get('year') ?? '').trim(),
+      km: String(data.get('km') ?? '').trim(),
+      fuel: String(data.get('fuel') ?? 'Petrol'),
+      area: String(data.get('area') ?? '').trim(),
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setFormError(result.message ?? 'Could not submit. Please call us instead.');
+      return;
+    }
     setSubmitted(true);
+    form.reset();
   }
 
   return (
@@ -334,13 +356,13 @@ export function SellPage() {
               <p className="home-section-kicker">Car details</p>
               <h2 className="home-section-title">Tell us about your car</h2>
               <p className="home-section-lead">
-                Complete the form — saved in your browser until CRM is connected.
+                Complete the form — our team receives it in the CRM and will call you back.
               </p>
             </div>
             {submitted ? (
               <div className={styles.successPanel} role="status">
                 <Sparkles size={22} aria-hidden />
-                <h3>Details saved on this device</h3>
+                <h3>Request received</h3>
                 <p>
                   Call <a href={`tel:${BUSINESS.phoneTel}`}>{BUSINESS.phoneDisplay}</a> or
                   WhatsApp so the showroom can confirm your valuation visit.
@@ -356,6 +378,11 @@ export function SellPage() {
               </div>
             ) : (
               <form className={styles.detailForm} onSubmit={onDetailSubmit}>
+                {formError ? (
+                  <p className={styles.formError} role="alert">
+                    {formError}
+                  </p>
+                ) : null}
                 <label>
                   Your name
                   <input name="name" required autoComplete="name" />
@@ -404,8 +431,8 @@ export function SellPage() {
                   Area in Pune
                   <input name="area" defaultValue="Kondhwa" required />
                 </label>
-                <button type="submit" className={styles.priceBtn}>
-                  Save &amp; request callback
+                <button type="submit" className={styles.priceBtn} disabled={submitting}>
+                  {submitting ? 'Sending…' : 'Save & request callback'}
                   <ArrowRight size={18} aria-hidden />
                 </button>
               </form>

@@ -44,7 +44,7 @@ import {
 } from '../utils/permissions';
 import { useApiLeadsState } from '../hooks/useApiLeadsState';
 import { useApiCarsState } from '../hooks/useApiCarsState';
-import type { CarFormPayload } from '../api/carsApi';
+import { collectStockImageUrls, type CarFormPayload } from '../api/carsApi';
 
 type LeadInput = Omit<
   Lead,
@@ -783,8 +783,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       description: input.description,
       availability: input.availability,
       showOnWebsite: input.showOnWebsite,
-      image: input.image ?? '',
-      gallery: input.gallery ?? [],
+      images: collectStockImageUrls(input),
     };
   }, []);
 
@@ -795,8 +794,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         return apiCarsState.createVehicle(vehicleToCarForm(input), imageFiles);
       }
       const now = new Date().toISOString();
+      const images = collectStockImageUrls(input);
       const vehicle: StockVehicle = {
         ...input,
+        images,
+        image: images[0] ?? '',
+        gallery: images.slice(1),
         id: input.id ?? newId('veh'),
         createdAt: now,
         updatedAt: now,
@@ -830,7 +833,16 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         return apiCarsState.updateVehicle(id, vehicleToCarForm(merged), imageFiles);
       }
       const now = new Date().toISOString();
-      const updated = { ...existing, ...patch, id, updatedAt: now };
+      const merged = { ...existing, ...patch };
+      const images = collectStockImageUrls(merged);
+      const updated: StockVehicle = {
+        ...merged,
+        images,
+        image: images[0] ?? '',
+        gallery: images.slice(1),
+        id,
+        updatedAt: now,
+      };
       persist({
         ...state,
         vehicles: state.vehicles.map((v) => (v.id === id ? updated : v)),

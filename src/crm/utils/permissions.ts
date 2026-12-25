@@ -58,6 +58,10 @@ export function canViewReports(user: CrmUser | null): boolean {
   return user.role === 'admin' || user.role === 'manager' || user.role === 'sales';
 }
 
+export function canViewContactSubmissions(user: CrmUser | null): boolean {
+  return isTeamLead(user) && user?.status === 'active';
+}
+
 export function canManageStock(user: CrmUser | null): boolean {
   if (!user || user.status !== 'active') return false;
   return user.role === 'admin' || user.role === 'manager';

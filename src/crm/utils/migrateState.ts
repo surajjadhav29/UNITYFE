@@ -7,6 +7,7 @@ import type {
   LeadPriority,
   LeadSource,
   LeadStatus,
+  StockVehicle,
 } from '../types/crm.types';
 
 const STATUS_MAP: Record<string, LeadStatus> = {
@@ -102,6 +103,19 @@ export function migrateV1ToV2(raw: CrmPersistedStateV1): CrmPersistedState {
   };
 }
 
+function migrateVehicleImages(vehicle: StockVehicle): StockVehicle {
+  const images =
+    vehicle.images?.length
+      ? vehicle.images.map((url) => url.trim()).filter(Boolean)
+      : [vehicle.image ?? '', ...(vehicle.gallery ?? [])].map((url) => url.trim()).filter(Boolean);
+  return {
+    ...vehicle,
+    images,
+    image: images[0] ?? '',
+    gallery: images.slice(1),
+  };
+}
+
 export function normalizeLoadedState(parsed: unknown): CrmPersistedState {
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('invalid');
@@ -114,6 +128,7 @@ export function normalizeLoadedState(parsed: unknown): CrmPersistedState {
       settings: state.settings ?? createDefaultSettings(),
       appointments: state.appointments ?? [],
       bookings: state.bookings ?? [],
+      vehicles: (state.vehicles ?? []).map(migrateVehicleImages),
     };
   }
   return migrateV1ToV2(parsed as CrmPersistedStateV1);

@@ -14,12 +14,14 @@ import {
   Settings,
   Shield,
   Users,
+  Mail,
 } from 'lucide-react';
 import { CrmNotificationsBell } from '../components/CrmNotificationsBell';
 import { useCrm } from '../context/CrmContext';
 import {
   canManageSettings,
   canManageUsers,
+  canViewContactSubmissions,
   canViewReports,
   roleLabel,
 } from '../utils/permissions';
@@ -88,6 +90,12 @@ function AdminLayoutShell() {
     { to: '/admin/appointments', label: 'Appointments & test drives', icon: CalendarDays },
     { to: '/admin/vehicles', label: 'Stock / Vehicles', icon: Car },
     { to: '/admin/bookings', label: 'Bookings & sales', icon: Receipt },
+    {
+      to: '/admin/contact-us',
+      label: 'Contact Us',
+      icon: Mail,
+      require: canViewContactSubmissions,
+    },
     {
       to: '/admin/reports',
       label: 'Reports & analytics',

@@ -45,6 +45,7 @@ export function vehicleJsonLd(input: {
   name: string;
   description: string;
   image: string;
+  images?: string[];
   priceInr: number;
   path: string;
   brand: string;
@@ -59,7 +60,9 @@ export function vehicleJsonLd(input: {
     '@type': 'Car',
     name: input.name,
     description: input.description,
-    image: input.image.startsWith('http') ? input.image : absoluteUrl(input.image),
+    image: (input.images?.length ? input.images : [input.image]).map((img) =>
+      img.startsWith('http') ? img : absoluteUrl(img),
+    ),
     brand: { '@type': 'Brand', name: input.brand },
     model: input.model,
     vehicleModelDate: String(input.year),
